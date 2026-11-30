@@ -36,4 +36,14 @@ return [
 
     // Política de seguridad de contenido (CSP). Pon SC_CSP=false solo si necesitas depurar.
     'csp' => (bool) env('SC_CSP', true),
+
+    // Clasificación asistida por IA. "reglas" = motor de palabras clave (no necesita internet ni clave).
+    // "gemini" = Google Gemini (necesita IA_API_KEY). Si Gemini falla, el sistema usa las reglas como respaldo.
+    'ia' => [
+        'proveedor' => env('IA_PROVEEDOR', 'reglas'),
+        'key'       => env('IA_API_KEY'),                              // solo en .env, nunca en el repositorio
+        'modelo'    => env('IA_MODELO', 'gemini-flash-latest'),         // fija una versión concreta para la evaluación
+        'timeout'   => (int) env('IA_TIMEOUT', 20),                    // segundos
+        'url'       => env('IA_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+    ],
 ];
