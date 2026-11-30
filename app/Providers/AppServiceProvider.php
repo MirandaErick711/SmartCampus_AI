@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\ClasificadorIA;
+use App\Services\MotorIA;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
                 'throttle' => 60,
             ],
         ]);
+
+        // Qué método clasifica las incidencias (por ahora, el motor de reglas).
+        $this->app->bind(ClasificadorIA::class, MotorIA::class);
     }
 
     public function boot(): void

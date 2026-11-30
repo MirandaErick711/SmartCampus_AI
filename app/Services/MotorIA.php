@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use App\Enums\Prioridad;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Motor de IA multimodal (simulado, basado en reglas).
  * Analiza texto + presencia de foto + ubicación y sugiere categoría, subcategoría, prioridad y confianza.
  * Está aislado aquí para poder cambiarlo algún día por un modelo real (visión + lenguaje) sin tocar el resto.
  */
-class MotorIA
+class MotorIA implements ClasificadorIA
 {
     /** Categoría => subcategoría => palabras clave (sin tildes, en minúscula). */
     public const REGLAS = [
@@ -76,7 +77,7 @@ class MotorIA
     /**
      * @return array{categoria:string,subcategoria:string,prioridad:Prioridad,confianza:int,hits:array,objetos:array,explicacion:array}
      */
-    public function analizar(string $titulo, string $descripcion, bool $tieneImagen, string $pabellon = '', string $aula = '', string $area = ''): array
+    public function analizar(string $titulo, string $descripcion, bool $tieneImagen, string $pabellon = '', string $aula = '', string $area = '', ?UploadedFile $foto = null): array
     {
         $texto = $this->normalizar($titulo . ' ' . $descripcion);
 
