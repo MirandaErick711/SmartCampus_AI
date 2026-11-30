@@ -10,6 +10,7 @@ use App\Models\Area;
 use App\Models\Auditoria;
 use App\Models\Categoria;
 use App\Models\Evidencia;
+use App\Models\IaInteraccion;
 use App\Models\Historial;
 use App\Models\Incidencia;
 use App\Models\Subcategoria;
@@ -71,6 +72,10 @@ class IncidenciaService
                 $inc->update(['codigo' => sprintf('INC-%s-%04d', now()->format('Y'), $inc->id)]);
 
                 $this->anotar($inc, $autor, 'Incidencia registrada por el usuario');
+
+                if (! empty($ia['interaccion_id'])) {
+                    IaInteraccion::whereKey($ia['interaccion_id'])->update(['incidencia_id' => $inc->id]); // vincula el registro de IA
+                }
 
                 AnalisisIa::create([
                     'incidencia_id'   => $inc->id,
