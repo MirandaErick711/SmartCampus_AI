@@ -5,7 +5,7 @@ Plataforma web para **reportar, clasificar y atender incidencias** de una univer
 ## ¿Qué hace?
 
 - **Reportar incidencias** con ubicación (campus → pabellón → piso → aula), descripción y foto opcional.
-- **Clasificación asistida:** sugiere categoría, subcategoría y prioridad. Hoy es un **motor de reglas** (palabras clave) que *simula* una IA; **no analiza la foto**. Está aislado en `app/Services/MotorIA.php` para cambiarlo por un modelo real más adelante.
+- **Clasificación asistida:** sugiere categoría, subcategoría y prioridad. Por defecto usa un **motor de reglas** (palabras clave, `app/Services/MotorIA.php`; no analiza la foto). Si se activa **Gemini** (ver «Inteligencia artificial»), el texto y la foto se analizan con un modelo real y las reglas quedan como respaldo y línea base.
 - **Ciclo de 6 estados:** Registrada → En evaluación → Asignada → En atención → Resuelta → Cerrada, con línea de tiempo e historial.
 - **5 roles:** Docente y Administrativo (reportan), Operador (evalúa y asigna), Técnico (atiende) y Administrador (todo, incluidas las cuentas y el catálogo de ubicaciones).
 - **Cuentas seguras:** registro con confirmación de correo, aprobación del administrador para Operador y Técnico, recuperación de contraseña por correo, bloqueo tras 5 intentos fallidos y relevo de administrador (solo hay uno activo).
@@ -84,6 +84,38 @@ Con `MAIL_MAILER=log` no se envía nada: cada correo queda escrito en `storage/l
 5. **Prueba:** cierra sesión → **¿Olvidaste tu contraseña?** → escribe tu correo. Debe llegar un correo de SmartCampus AI (revisa *Spam*).
 
 **Importante:** que `APP_URL` en el `.env` sea `http://127.0.0.1:8000` (o la dirección con la que abres el sistema). Los botones de los correos usan esa dirección; si está mal, el botón dice "no se puede acceder a este sitio".
+
+## Inteligencia artificial (Google Gemini)
+
+La clasificación sugerida (categoría, subcategoría y prioridad) la hace uno de estos métodos, elegido en el `.env`:
+
+| `IA_PROVEEDOR` | Método | Necesita |
+|---|---|---|
+| `reglas` (por defecto) | Palabras clave | Nada |
+| `gemini` | Gemini: texto, y texto + foto (multimodal) cuando el reporte trae imagen | `IA_API_KEY` |
+
+**Activarlo**
+
+1. Crea una clave en <https://aistudio.google.com/apikey> (la API es independiente de la suscripción de la app de Gemini).
+2. En tu `.env`: `IA_PROVEEDOR=gemini`, `IA_API_KEY=...`, `IA_MODELO=<modelo flash vigente en AI Studio>`. **La clave va solo en `.env`**, que Git ignora.
+3. `php artisan config:clear` y reinicia `php artisan serve`. Crea una incidencia y mira «Clasificación IA».
+4. Para la evaluación, fija un modelo concreto (no `...-latest`) y anótalo en el informe.
+
+**Cómo funciona**
+
+- `ClasificadorGemini` envía solo título, descripción, ubicación/área y la foto, con correos, teléfonos, DNI y códigos ya ocultos (`Privacidad::limpiar`). Pide JSON con esquema y valida la respuesta contra el catálogo.
+- Si Gemini falla (cuota, red, JSON inválido), se usa el motor de reglas y la falla queda registrada.
+- Cada llamada se guarda en la tabla `ia_interacciones`: método, modelo, entrada depurada, salida, tokens, tiempo en ms y error. No se guarda la clave ni datos del usuario.
+- La confianza que muestra Gemini es la que declara el modelo; no está calibrada.
+
+**Evaluación (resultados preliminares)**
+
+```
+php artisan ia:evaluar                      # reglas vs gemini_texto
+php artisan ia:evaluar --metodos=reglas,gemini_texto,gemini_multimodal --pausa=6
+```
+
+Usa `database/evaluacion/casos_sinteticos.csv` (50 casos sintéticos; ver su README) y calcula exactitud, precisión, exhaustividad y F1 macro para categoría y prioridad, más segundos por caso. El detalle queda en `storage/app/evaluacion/`.
 
 ## Pruebas automáticas
 

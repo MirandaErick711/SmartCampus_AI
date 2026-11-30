@@ -10,6 +10,7 @@ use App\Models\Area;
 use App\Models\Auditoria;
 use App\Models\Categoria;
 use App\Models\Evidencia;
+use App\Models\IaInteraccion;
 use App\Models\Historial;
 use App\Models\Incidencia;
 use App\Models\Subcategoria;
@@ -28,7 +29,7 @@ class IncidenciaService
 {
     public const DISCO = 'local'; // privado: storage/app/private (nunca es público)
 
-    public function __construct(private readonly MotorIA $motor, private readonly NotificacionService $avisos)
+    public function __construct(private readonly ClasificadorIA $motor, private readonly NotificacionService $avisos)
     {
     }
 
@@ -42,7 +43,7 @@ class IncidenciaService
         $ubicacion = Ubicacion::with('pabellon')->findOrFail($d['ubicacion_id']);
         $area = Area::findOrFail($d['area_id']);
 
-        $ia = $this->motor->analizar($d['titulo'], $d['descripcion'], $foto !== null, $ubicacion->pabellon->nombre, $ubicacion->nombre, $area->nombre);
+        $ia = $this->motor->analizar($d['titulo'], $d['descripcion'], $foto !== null, $ubicacion->pabellon->nombre, $ubicacion->nombre, $area->nombre, $foto);
         [$iaCat, $iaSub] = $this->idsDeIa($ia);
 
         $catId = (int) ($d['categoria_id'] ?? 0) ?: $iaCat;
@@ -71,6 +72,10 @@ class IncidenciaService
                 $inc->update(['codigo' => sprintf('INC-%s-%04d', now()->format('Y'), $inc->id)]);
 
                 $this->anotar($inc, $autor, 'Incidencia registrada por el usuario');
+
+                if (! empty($ia['interaccion_id'])) {
+                    IaInteraccion::whereKey($ia['interaccion_id'])->update(['incidencia_id' => $inc->id]); // vincula el registro de IA
+                }
 
                 AnalisisIa::create([
                     'incidencia_id'   => $inc->id,

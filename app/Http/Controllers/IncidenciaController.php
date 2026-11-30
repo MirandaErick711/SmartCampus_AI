@@ -12,7 +12,7 @@ use App\Models\Incidencia;
 use App\Models\Pabellon;
 use App\Models\Ubicacion;
 use App\Services\IncidenciaService;
-use App\Services\MotorIA;
+use App\Services\ClasificadorIA;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -117,7 +117,7 @@ class IncidenciaController extends Controller
     }
 
     /** Vista previa de la clasificación por IA (no guarda nada). Responde JSON para el formulario. */
-    public function analizar(Request $request, MotorIA $motor): JsonResponse
+    public function analizar(Request $request, ClasificadorIA $motor): JsonResponse
     {
         abort_unless(in_array($request->user()->grupo(), ['reportante', 'operador', 'administrador'], true), 403);
 
