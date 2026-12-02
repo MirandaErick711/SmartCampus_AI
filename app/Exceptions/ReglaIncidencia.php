@@ -11,6 +11,6 @@ class ReglaIncidencia extends RuntimeException
 {
     public function render(Request $request): RedirectResponse
     {
-        return back()->with('error', $this->getMessage());
+        return back()->withInput()->with('error', $this->getMessage());
     }
 }

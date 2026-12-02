@@ -43,7 +43,8 @@ class IncidenciaService
         $ubicacion = Ubicacion::with('pabellon')->findOrFail($d['ubicacion_id']);
         $area = Area::findOrFail($d['area_id']);
 
-        $ia = $this->motor->analizar($d['titulo'], $d['descripcion'], $foto !== null, $ubicacion->pabellon->nombre, $ubicacion->nombre, $area->nombre, $foto);
+        $ia = $this->motor->analizar((string) ($d['titulo'] ?? ''), (string) ($d['descripcion'] ?? ''), $foto !== null, $ubicacion->pabellon->nombre, $ubicacion->nombre, $area->nombre, $foto);
+        [$titulo, $descripcion, $generado] = $this->completarTexto($d, $ia);
         [$iaCat, $iaSub] = $this->idsDeIa($ia);
 
         $catId = (int) ($d['categoria_id'] ?? 0) ?: $iaCat;
@@ -56,7 +57,7 @@ class IncidenciaService
 
         $rutaFoto = null;
         try {
-            return DB::transaction(function () use ($autor, $d, $ia, $iaCat, $iaSub, $catId, $subId, $prioridad, $modificada, $foto, &$rutaFoto) {
+            return DB::transaction(function () use ($autor, $d, $ia, $iaCat, $iaSub, $catId, $subId, $prioridad, $modificada, $foto, $titulo, $descripcion, $generado,&$rutaFoto) {
                 $inc = Incidencia::create([
                     'reportante_id'   => $autor->id,
                     'ubicacion_id'    => $d['ubicacion_id'],
@@ -65,13 +66,14 @@ class IncidenciaService
                     'subcategoria_id' => $subId,
                     'estado'          => EstadoIncidencia::Registrada,
                     'prioridad'       => $prioridad,
-                    'titulo'          => $d['titulo'],
-                    'descripcion'     => $d['descripcion'],
+                    'titulo'          => $titulo,
+                    'descripcion'     => $descripcion,
+                    'texto_generado_ia' => $generado,
                     'confianza_ia'    => $ia['confianza'],
                 ]);
                 $inc->update(['codigo' => sprintf('INC-%s-%04d', now()->format('Y'), $inc->id)]);
 
-                $this->anotar($inc, $autor, 'Incidencia registrada por el usuario');
+                $this->anotar($inc, $autor, $generado ? 'Incidencia registrada por el usuario (título/descripción generados por IA)' : 'Incidencia registrada por el usuario');
 
                 if (! empty($ia['interaccion_id'])) {
                     IaInteraccion::whereKey($ia['interaccion_id'])->update(['incidencia_id' => $inc->id]); // vincula el registro de IA
@@ -86,6 +88,7 @@ class IncidenciaService
                     'palabras_clave'  => implode(', ', $ia['hits']),
                     'objetos'         => implode(', ', $ia['objetos']),
                     'explicacion'     => implode("\n", $ia['explicacion']),
+                    'modo'            => $ia['modo'] ?? 'texto',
                     'modificada'      => $modificada,
                 ]);
 
@@ -291,6 +294,41 @@ class IncidenciaService
             'subido_por'    => $autor->id,
         ]);
     }
+
+    /**
+    * Si el usuario no escribió título o descripción (porque adjuntó foto), usa los que generó la IA.
+    * Si la IA no pudo generarlos, no se registra una incidencia vacía: se pide escribir una descripción.
+    * @return array{0:string,1:string,2:bool} título, descripción y si alguno fue generado por IA
+    */
+    private function completarTexto(array $d, array $ia): array
+    {
+        $titulo = trim((string) ($d['titulo'] ?? ''));
+        $descripcion = trim((string) ($d['descripcion'] ?? ''));
+        $generado = false;
+
+        if ($titulo === '') {
+            $sug = trim((string) ($ia['titulo_sugerido'] ?? ''));
+            if ($sug !== '') {
+                $titulo = $sug;
+                $generado = true;
+            } elseif ($descripcion !== '') {
+                $titulo = mb_substr($descripcion, 0, 80);
+            }
+        }
+        if ($descripcion === '') {
+            $sug = trim((string) ($ia['descripcion_sugerida'] ?? ''));
+            if ($sug !== '') {
+                $descripcion = $sug;
+                $generado = true;
+            } elseif ($titulo !== '') {
+                $descripcion = $titulo;
+            }
+        }
+
+        $this->exigir($titulo !== '' && $descripcion !== '', 'No se pudo analizar la imagen. Escribe una breve descripción del problema e inténtalo de nuevo.');
+        return [mb_substr($titulo, 0, 180), mb_substr($descripcion, 0, 4000), $generado];
+    }
+
 
     /** @return array{0:int,1:?int} ids de categoría y subcategoría que sugirió la IA */
     private function idsDeIa(array $ia): array

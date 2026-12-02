@@ -12,7 +12,7 @@ class AnalisisIa extends Model
 
     protected $fillable = [
         'incidencia_id', 'categoria_id', 'subcategoria_id', 'prioridad', 'confianza',
-        'palabras_clave', 'objetos', 'explicacion', 'validada', 'modificada',
+        'palabras_clave', 'objetos', 'explicacion', 'modo', 'validada', 'modificada',
     ];
 
     protected function casts(): array

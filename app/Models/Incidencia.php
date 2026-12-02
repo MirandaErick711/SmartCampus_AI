@@ -17,7 +17,7 @@ class Incidencia extends Model
     // Solo el servidor (IncidenciaService) escribe aquí, con datos ya validados.
     protected $fillable = [
         'codigo', 'reportante_id', 'tecnico_id', 'ubicacion_id', 'area_id', 'categoria_id', 'subcategoria_id',
-        'estado', 'prioridad', 'titulo', 'descripcion', 'confianza_ia', 'informe_tecnico',
+        'estado', 'prioridad', 'titulo', 'descripcion', 'texto_generado_ia','confianza_ia', 'informe_tecnico',
     ];
 
     protected function casts(): array
@@ -25,6 +25,7 @@ class Incidencia extends Model
         return [
             'estado'    => EstadoIncidencia::class,
             'prioridad' => Prioridad::class,
+            'texto_generado_ia' => 'boolean',
         ];
     }
 
