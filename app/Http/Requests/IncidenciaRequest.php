@@ -27,8 +27,9 @@ class IncidenciaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'titulo'          => ['required', 'string', 'min:5', 'max:180'],
-            'descripcion'     => ['required', 'string', 'min:10', 'max:4000'],
+            //texto obligatorio,salvo que se adjunte una foto, entonces la IA puede generar lo que falte
+            'titulo'          => [Rule::requiredIf(fn () => ! $this->hasFile('foto')), 'nullable', 'string', 'min:5', 'max:180'],
+            'descripcion'     => [Rule::requiredIf(fn () => ! $this->hasFile('foto')), 'nullable', 'string', 'min:10', 'max:4000'],
             'ubicacion_id'    => ['required', 'integer', 'exists:ubicaciones,id'],
             'area_id'         => ['required', 'integer', 'exists:areas,id'],
             'categoria_id'    => ['nullable', 'integer', 'exists:categorias,id'],
@@ -39,6 +40,14 @@ class IncidenciaRequest extends FormRequest
             }],
             'prioridad'       => ['nullable', Rule::enum(Prioridad::class)],
             'foto'            => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'titulo.required'   => 'Escribe un titulo o adjunta una imagen para que la IA lo genere',
+            'descripcion.required'  => 'Escribe una descripción o adjunta una imagen para que la IA la genere',
         ];
     }
 
