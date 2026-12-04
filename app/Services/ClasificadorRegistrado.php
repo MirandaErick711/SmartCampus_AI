@@ -36,6 +36,7 @@ class ClasificadorRegistrado implements ClasificadorIA
         $ms = (int) round((hrtime(true) - $inicio) / 1_000_000);
 
         $meta = $r['meta'] ?? [];
+        $entrada = Privacidad::limpiar(trim($titulo . "\n" . $descripcion));
         $exitosa = (bool) ($meta['exitosa'] ?? true);
 
         try {
@@ -44,7 +45,7 @@ class ClasificadorRegistrado implements ClasificadorIA
                 'caso'         => $this->caso,
                 'metodo'       => $meta['metodo'] ?? 'reglas',
                 'modelo'       => $meta['modelo'] ?? null,
-                'entrada'      => Privacidad::limpiar(trim($titulo . "\n" . $descripcion)),
+                'entrada'      => $entrada !== '' ? $entrada : '(solo imagen)',
                 'con_imagen'   => $tieneImagen,
                 'salida'       => $meta['salida_cruda'] ?? json_encode([
                     'categoria' => $r['categoria'], 'subcategoria' => $r['subcategoria'],

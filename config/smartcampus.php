@@ -44,6 +44,7 @@ return [
         'key'       => env('IA_API_KEY'),                              // solo en .env, nunca en el repositorio
         'modelo'    => env('IA_MODELO', 'gemini-flash-latest'),         // fija una versión concreta para la evaluación
         'timeout'   => (int) env('IA_TIMEOUT', 20),                    // segundos
+        'max_confianza_imagen' => (int) env('IA_MAX_CONFIANZA_IMAGEN', 70), // tope cuando solo hay foto (menos confiable)
         'url'       => env('IA_URL', 'https://generativelanguage.googleapis.com/v1beta'),
     ],
 ];

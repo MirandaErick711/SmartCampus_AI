@@ -13,18 +13,18 @@ use Illuminate\Support\Facades\File;
 /**
  * Compara los métodos de clasificación sobre el dataset de casos de referencia.
  *   php artisan ia:evaluar                                   (reglas + gemini_texto)
- *   php artisan ia:evaluar --metodos=reglas,gemini_texto,gemini_multimodal --pausa=6
+ *   php artisan ia:evaluar --metodos=reglas,gemini_texto,gemini_multimodal,gemini_imagen --pausa=6
  * Cada llamada queda en ia_interacciones (origen=evaluacion). Los resultados son preliminares.
  */
 class EvaluarIa extends Command
 {
     protected $signature = 'ia:evaluar
         {--archivo=database/evaluacion/casos_sinteticos.csv : CSV de casos}
-        {--metodos=reglas,gemini_texto : reglas, gemini_texto, gemini_multimodal}
+        {--metodos=reglas,gemini_texto : reglas, gemini_texto, gemini_multimodal, gemini_imagen}
         {--limite=0 : usar solo los primeros N casos (0 = todos)}
         {--pausa=4 : segundos entre llamadas a Gemini (cuota gratuita)}';
 
-    protected $description = 'Compara reglas vs Gemini (texto/multimodal): accuracy, precisión, recall y F1 macro.';
+    protected $description = 'Compara reglas vs Gemini (texto, texto+imagen, solo imagen): accuracy, precisión, recall y F1 macro.';
 
     public function handle(): int
     {
@@ -58,7 +58,7 @@ class EvaluarIa extends Command
         $detalle = [];
 
         foreach ($metodos as $metodo) {
-            if (! in_array($metodo, ['reglas', 'gemini_texto', 'gemini_multimodal'], true)) {
+            if (! in_array($metodo, ['reglas', 'gemini_texto', 'gemini_multimodal', 'gemini_imagen'], true)) {
                 $this->warn("Método desconocido: {$metodo}");
                 continue;
             }
@@ -69,9 +69,9 @@ class EvaluarIa extends Command
 
             foreach ($casos as $c) {
                 $foto = null;
-                if ($metodo === 'gemini_multimodal') {
+                if (in_array($metodo, ['gemini_multimodal', 'gemini_imagen'], true)) {
                     if ($c['imagen'] === '') {
-                        continue; // solo casos con imagen pertinente
+                        continue; // solo casos con imagen pertinente (mismos casos para (c) y (d))
                     }
                     $archivo = storage_path('app/evaluacion/imagenes/' . basename($c['imagen']));
                     if (! is_file($archivo)) {
@@ -84,7 +84,9 @@ class EvaluarIa extends Command
                 $clasificador = ($metodo === 'reglas' ? $reglas : $gemini)->origen('evaluacion', $c['id']);
 
                 $inicio = hrtime(true);
-                $r = $clasificador->analizar($c['titulo'], $c['descripcion'], $foto !== null, '', '', '', $foto);
+                // gemini_imagen: la IA recibe SOLO la foto (sin título ni descripción)
+                $soloImagen = $metodo === 'gemini_imagen';
+                $r = $clasificador->analizar($soloImagen ? '' : $c['titulo'], $soloImagen ? '' : $c['descripcion'], $foto !== null, '', '', '', $foto);
                 $seg = (hrtime(true) - $inicio) / 1_000_000_000;
 
                 if (! ($r['meta']['exitosa'] ?? true)) {

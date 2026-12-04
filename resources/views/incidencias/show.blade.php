@@ -19,6 +19,7 @@
     <span class="badge {{ $inc->estado->clase() }}">{{ $inc->estado->value }}</span>
     <span class="badge {{ $inc->prioridad->claseInsignia() }}">{{ $inc->prioridad->value }}</span>
     <span class="chip"><i data-lucide="tag"></i>{{ $inc->categoria->nombre }} · {{ $inc->subcategoria?->nombre ?? 'sin subcategoría' }}</span>
+    @if ($inc->texto_generado_ia)<span class="chip"><i data-lucide="sparkles"></i>Título/descripción generados por IA</span>@endif
 </div>
 
 <div class="card" style="padding:16px 12px;margin-bottom:16px">@include('incidencias._linea_tiempo', ['inc' => $inc])</div>
@@ -160,6 +161,7 @@
                                 @if ($ia->validada)<span class="badge e-Resuelta"><i data-lucide="check"></i>Validada</span>
                                 @elseif ($ia->modificada)<span class="badge e-En-evaluación">Modificada</span>
                                 @else<span class="badge b-ai">Sin validar</span>@endif
+                                @if ($ia->modo === 'imagen')<span class="badge e-En-evaluación"><i data-lucide="image"></i>Solo imagen</span>@endif
                             </div>
                         </div>
                     </div>

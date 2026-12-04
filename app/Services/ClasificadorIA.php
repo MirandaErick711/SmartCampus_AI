@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
 interface ClasificadorIA
 {
     /**
-     * @return array{categoria:string,subcategoria:string,prioridad:\App\Enums\Prioridad,confianza:int,hits:array,objetos:array,explicacion:array,meta?:array,interaccion_id?:int}
+     * @return array{categoria:string,subcategoria:string,prioridad:\App\Enums\Prioridad,confianza:int,hits:array,objetos:array,explicacion:array,modo?:string,titulo_sugerido?:string,descripcion_sugerida?:string,meta?:array,interaccion_id?:int}
      */
     public function analizar(
         string $titulo,

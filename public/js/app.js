@@ -235,6 +235,7 @@
       var sub = el('div', 'muted', r.subcategoria); sub.style.fontSize = '12.5px';
       var marcas = el('div'); marcas.style.cssText = 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap';
       marcas.appendChild(el('span', 'badge b-' + r.prioridad, r.prioridad));
+      if (r.modo === 'imagen') { marcas.appendChild(el('span', 'badge e-En-evaluación', 'Solo imagen')); }
       var ia = el('span', 'badge b-ai'); ia.appendChild(icono('brain-circuit')); ia.appendChild(document.createTextNode('Predicción IA')); marcas.appendChild(ia);
       [etiqueta, cat, sub, marcas].forEach(function (n) { info.appendChild(n); });
       cab.appendChild(anillo); cab.appendChild(info); cont.appendChild(cab);
@@ -244,6 +245,13 @@
         (r.hits || []).forEach(function (h) { var c = el('span', 'chip chip-p'); c.appendChild(icono('text-cursor')); c.appendChild(document.createTextNode(h)); chips.appendChild(c); });
         (r.objetos || []).forEach(function (o) { var c = el('span', 'chip chip-p'); c.appendChild(icono('scan-eye')); c.appendChild(document.createTextNode(o)); chips.appendChild(c); });
         cont.appendChild(chips);
+      }
+      if (r.titulo_sugerido || r.descripcion_sugerida) {
+        var gen = el('div'); gen.style.marginBottom = '10px';
+        gen.appendChild(el('div', 'lbl', 'Texto generado por la IA'));
+        if (r.titulo_sugerido) { var tt = el('div', '', r.titulo_sugerido); tt.style.cssText = 'font-weight:700;font-size:13.5px;margin-top:4px'; gen.appendChild(tt); }
+        if (r.descripcion_sugerida) { var dd = el('div', 'muted', r.descripcion_sugerida); dd.style.fontSize = '12.5px'; gen.appendChild(dd); }
+        cont.appendChild(gen);
       }
       var expl = el('div', 'expl');
       (r.explicacion || []).forEach(function (t, i) {
@@ -261,9 +269,9 @@
     }
     boton.addEventListener('click', function () {
       var titulo = $('#f-titulo').value.trim(), desc = $('#f-desc').value.trim();
-      if (!titulo && !desc) { avisar('Escribe un título o descripción para analizar.'); $('#f-titulo').focus(); return; }
-      estadoBoton(true);
       var tieneFoto = !!(archivo.files && archivo.files.length);
+      if (!titulo && !desc && !tieneFoto) { avisar('Escribe un título o descripción, o adjunta una foto, para analizar.'); $('#f-titulo').focus(); return; }
+      estadoBoton(true);
       var marco = $('#scan-wrap'); if (marco) { marco.classList.add('scanning'); }
       salida.innerHTML = '';
       var carga = el('div', 'ai-loading'); carga.appendChild(el('div', 'spinner'));
@@ -271,10 +279,15 @@
       salida.appendChild(carga);
 
       var token = document.querySelector('meta[name="csrf-token"]');
+      var datos = new FormData(); // multipart: permite enviar la foto (no se pone Content-Type a mano)
+      datos.append('titulo', titulo); datos.append('descripcion', desc);
+      if (aula.value) { datos.append('ubicacion_id', aula.value); }
+      if ($('#f-area').value) { datos.append('area_id', $('#f-area').value); }
+      if (tieneFoto) { datos.append('foto', archivo.files[0]); }
       var pedido = fetch(form.getAttribute('data-analizar'), {
         method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token ? token.content : '' },
-        body: JSON.stringify({ titulo: titulo, descripcion: desc, ubicacion_id: aula.value || null, area_id: $('#f-area').value || null, tiene_foto: tieneFoto })
+        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token ? token.content : '' },
+        body: datos
       }).then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.message || 'No se pudo analizar.'); } return d; }); });
       var minimo = new Promise(function (ok) { setTimeout(ok, 1200); }); // que se aprecie el escaneo
 

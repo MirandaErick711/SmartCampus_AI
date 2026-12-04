@@ -127,30 +127,43 @@ class IncidenciaController extends Controller
             'ubicacion_id' => ['nullable', 'integer'],
             'area_id'      => ['nullable', 'integer'],
             'tiene_foto'   => ['nullable', 'boolean'],
+            'foto'         => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
         ]);
-        if (blank($d['titulo'] ?? null) && blank($d['descripcion'] ?? null)) {
-            return response()->json(['message' => 'Escribe un título o una descripción para analizar.'], 422);
+
+        $foto = $request->file('foto');
+        $titulo = trim(strip_tags($d['titulo'] ?? ''));
+        $descripcion = trim(strip_tags($d['descripcion'] ?? ''));
+        if ($titulo === '' && $descripcion === '' && $foto === null) {
+            return response()->json(['message' => 'Escribe un título o una descripción, o adjunta una foto, para analizar.'], 422);
         }
 
         $ubicacion = ! empty($d['ubicacion_id']) ? Ubicacion::with('pabellon')->find($d['ubicacion_id']) : null;
         $area = ! empty($d['area_id']) ? Area::find($d['area_id']) : null;
 
-        $r = $motor->analizar(strip_tags($d['titulo'] ?? ''), strip_tags($d['descripcion'] ?? ''), (bool) ($d['tiene_foto'] ?? false),
-            $ubicacion?->pabellon->nombre ?? '', $ubicacion?->nombre ?? '', $area?->nombre ?? '');
+        $r = $motor->analizar($titulo, $descripcion, $foto !== null || (bool) ($d['tiene_foto'] ?? false),
+            $ubicacion?->pabellon->nombre ?? '', $ubicacion?->nombre ?? '', $area?->nombre ?? '', $foto);
+
+        // Sin texto, solo una IA que lea la imagen puede responder: si no hubo texto generado, se pide escribir.
+        if ($titulo === '' && $descripcion === '' && blank($r['titulo_sugerido'] ?? null)) {
+            return response()->json(['message' => 'No se pudo analizar la imagen. Escribe una breve descripción del problema.'], 422);
+        }
 
         $cat = Categoria::where('nombre', $r['categoria'])->first();
         $sub = $cat?->subcategorias()->where('nombre', $r['subcategoria'])->first();
 
         return response()->json([
-            'categoria_id'    => $cat?->id,
-            'categoria'       => $r['categoria'],
-            'subcategoria_id' => $sub?->id,
-            'subcategoria'    => $r['subcategoria'],
-            'prioridad'       => $r['prioridad']->value,
-            'confianza'       => $r['confianza'],
-            'hits'            => $r['hits'],
-            'objetos'         => $r['objetos'],
-            'explicacion'     => $r['explicacion'],
+            'categoria_id'         => $cat?->id,
+            'categoria'            => $r['categoria'],
+            'subcategoria_id'      => $sub?->id,
+            'subcategoria'         => $r['subcategoria'],
+            'prioridad'            => $r['prioridad']->value,
+            'confianza'            => $r['confianza'],
+            'modo'                 => $r['modo'] ?? 'texto',
+            'titulo_sugerido'      => $r['titulo_sugerido'] ?? '',
+            'descripcion_sugerida' => $r['descripcion_sugerida'] ?? '',
+            'hits'                 => $r['hits'],
+            'objetos'              => $r['objetos'],
+            'explicacion'          => $r['explicacion'],
         ]);
     }
 }
