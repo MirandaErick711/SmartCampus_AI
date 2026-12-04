@@ -92,7 +92,17 @@ La clasificación sugerida (categoría, subcategoría y prioridad) la hace uno d
 | `IA_PROVEEDOR` | Método | Necesita |
 |---|---|---|
 | `reglas` (por defecto) | Palabras clave | Nada |
-| `gemini` | Gemini: texto, y texto + foto (multimodal) cuando el reporte trae imagen | `IA_API_KEY` |
+| `gemini` | Gemini analiza el reporte según lo que traiga (ver tabla siguiente) | `IA_API_KEY` |
+
+Con Gemini activo, el mismo prompt fijo (catálogo, criterios de prioridad, salida JSON) se usa en tres modos:
+
+| El reporte trae | Modo | Qué recibe la IA | Notas |
+|---|---|---|---|
+| Solo texto | `texto` | Título, descripción y ubicación | Si falla, respaldo con reglas |
+| Texto + foto | `texto_imagen` (`gemini_multimodal`) | Lo anterior y la foto | El texto sirve de contexto a la imagen |
+| Solo foto | `imagen` (`gemini_imagen`) | La foto y la orden de clasificar solo con ella | La IA **genera el título y la descripción** (se marcan «generado por IA»). La confianza se limita a `IA_MAX_CONFIANZA_IMAGEN` (70). Si la IA falla no se crea una incidencia vacía: se pide escribir una descripción. |
+
+El operador siempre puede validar o reclasificar. El motor de reglas no lee imágenes, por lo que el modo solo-foto requiere Gemini.
 
 **Activarlo**
 
@@ -112,10 +122,10 @@ La clasificación sugerida (categoría, subcategoría y prioridad) la hace uno d
 
 ```
 php artisan ia:evaluar                      # reglas vs gemini_texto
-php artisan ia:evaluar --metodos=reglas,gemini_texto,gemini_multimodal --pausa=6
+php artisan ia:evaluar --metodos=reglas,gemini_texto,gemini_multimodal,gemini_imagen --pausa=6
 ```
 
-Usa `database/evaluacion/casos_sinteticos.csv` (50 casos sintéticos; ver su README) y calcula exactitud, precisión, exhaustividad y F1 macro para categoría y prioridad, más segundos por caso. El detalle queda en `storage/app/evaluacion/`.
+Los métodos con foto solo se evalúan en los casos que tengan imagen. Usa `database/evaluacion/casos_sinteticos.csv` (50 casos sintéticos; ver su README) y calcula exactitud, precisión, exhaustividad y F1 macro para categoría y prioridad, más segundos por caso. El detalle queda en `storage/app/evaluacion/`.
 
 ## Pruebas automáticas
 

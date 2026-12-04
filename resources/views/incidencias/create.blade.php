@@ -6,7 +6,7 @@
 <div class="page-h">
     <div>
         <h1>Reportar <span class="txt-g">incidencia</span></h1>
-        <p>Describe el problema, indica dónde ocurre y, si puedes, adjunta una foto. La IA sugiere la clasificación.</p>
+        <p>Describe el problema y indica dónde ocurre. Si prefieres, adjunta solo una foto: la IA redacta el título y la descripción y sugiere la clasificación.</p>
     </div>
 </div>
 
@@ -21,13 +21,13 @@
         <div class="card-h"><h3><i data-lucide="file-text"></i>Datos de la incidencia</h3></div>
 
         <div class="field">
-            <label for="f-titulo">Título *</label>
-            <input id="f-titulo" name="titulo" maxlength="180" required value="{{ old('titulo') }}" placeholder="Ej.: Luminaria parpadea en el aula">
+            <label for="f-titulo">Título <span class="dim" style="font-weight:400">(opcional si adjuntas una foto)</span></label>
+            <input id="f-titulo" name="titulo" maxlength="180" value="{{ old('titulo') }}" placeholder="Ej.: Luminaria parpadea en el aula">
             @error('titulo')<div class="field-err" role="alert">{{ $message }}</div>@enderror
         </div>
         <div class="field">
-            <label for="f-desc">Descripción *</label>
-            <textarea id="f-desc" name="descripcion" rows="5" maxlength="4000" required placeholder="¿Qué ocurre, desde cuándo y qué tan grave es?">{{ old('descripcion') }}</textarea>
+            <label for="f-desc">Descripción <span class="dim" style="font-weight:400">(opcional si adjuntas una foto)</span></label>
+            <textarea id="f-desc" name="descripcion" rows="5" maxlength="4000" placeholder="¿Qué ocurre, desde cuándo y qué tan grave es?">{{ old('descripcion') }}</textarea>
             @error('descripcion')<div class="field-err" role="alert">{{ $message }}</div>@enderror
         </div>
 
@@ -51,7 +51,7 @@
 
     <div style="display:flex;flex-direction:column;gap:16px">
         <div class="card">
-            <div class="card-h"><h3><i data-lucide="camera"></i>Evidencia fotográfica</h3><span class="chip">Opcional · mejora la confianza IA</span></div>
+            <div class="card-h"><h3><i data-lucide="camera"></i>Evidencia fotográfica</h3><span class="chip">Opcional si escribes · mejora la confianza IA</span></div>
             <input type="file" id="f-foto" name="foto" accept="image/jpeg,image/png,image/webp" hidden>
             <div id="foto-caja">
                 <div class="dropzone" id="dz" tabindex="0" role="button" aria-label="Elegir una fotografía">
@@ -67,7 +67,7 @@
             <div class="card-h"><h3><i data-lucide="sparkles"></i>Análisis multimodal <span class="badge b-ai">IA</span></h3></div>
             <button type="button" class="btn btn-ai btn-block" id="btn-analizar"><i data-lucide="scan-search"></i>Analizar con SmartCampus AI</button>
             <div id="ia-resultado" style="margin-top:14px" aria-live="polite">
-                <div class="muted" style="font-size:12.5px;text-align:center;padding:6px 0">Completa el título y la descripción y pulsa el botón para clasificar automáticamente. Si no lo haces, la IA clasifica al registrar.</div>
+                <div class="muted" style="font-size:12.5px;text-align:center;padding:6px 0">Escribe la descripción o adjunta una foto y pulsa el botón para clasificar automáticamente. Si no lo haces, la IA clasifica al registrar.</div>
             </div>
             <div class="row row-2" style="margin-top:14px">
                 <div class="field" style="grid-column:1/-1;margin-bottom:10px"><label for="f-cat">Categoría</label>
