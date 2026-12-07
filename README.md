@@ -181,3 +181,5 @@ Consultas preparadas (Eloquent), escape automático de textos y cabecera CSP con
 ## Publicarlo en un servidor
 
 Usa `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con tu dominio **https**, `SESSION_SECURE_COOKIE=true` y un usuario de MySQL propio (no `root`). Apunta el servidor web a la carpeta `public/`. Instala con `composer install --no-dev --optimize-autoloader`, ejecuta `php artisan migrate --force` (**nunca** `migrate:fresh`) y `php artisan config:cache`. Conserva la carpeta `storage/app/private` (fotos) y haz copias de respaldo de la base.
+
+- Entorno local y pruebas revisadas por Janei.
