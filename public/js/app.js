@@ -230,7 +230,7 @@
       var anillo = el('div', 'conf-ring'); anillo.style.setProperty('--v', String(parseInt(r.confianza, 10) || 0));
       anillo.appendChild(el('span', '', (parseInt(r.confianza, 10) || 0) + '%'));
       var info = el('div'); info.style.minWidth = '0';
-      var etiqueta = el('div', 'lbl', 'Nivel de confianza'); etiqueta.style.color = '#d9a6ff';
+      var etiqueta = el('div', 'lbl ai-lbl', 'Nivel de confianza');
       var cat = el('div', '', r.categoria); cat.style.cssText = 'font-size:16px;font-weight:700;margin:2px 0';
       var sub = el('div', 'muted', r.subcategoria); sub.style.fontSize = '12.5px';
       var marcas = el('div'); marcas.style.cssText = 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap';
@@ -368,6 +368,7 @@
     pintarCuenta(parseInt(cont.getAttribute('data-inicial'), 10) || 0);
     boton.addEventListener('click', function () {
       if (!panel.hidden) { cerrar(); return; }
+      cerrarConfigTema();
       panel.hidden = false; boton.setAttribute('aria-expanded', 'true');
       cargar().then(pintarLista).catch(function () { panel.innerHTML = ''; panel.appendChild(el('div', 'empty', 'No se pudieron cargar las notificaciones.')); });
     });
@@ -394,8 +395,85 @@
     if (e.target.closest('[data-imprimir]')) { e.preventDefault(); window.print(); }
   });
 
+  /* ---------- Tema (oscuro / claro) y menú de Configuración ---------- */
+  function cerrarConfigTema() {
+    var menu = document.getElementById('menu-config-tema');
+    var btn = document.getElementById('btn-config-tema');
+    if (menu) { menu.hidden = true; }
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); }
+  }
+  function cerrarCampana() {
+    var panel = document.getElementById('campana-panel');
+    var btn = document.getElementById('campana-btn');
+    if (panel) { panel.hidden = true; }
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); }
+  }
+  function configurarTema() {
+    var root = document.documentElement;
+    var btnConfig = document.getElementById('btn-config-tema');
+    var menuConfig = document.getElementById('menu-config-tema');
+    var opciones = $$('.sc-theme-option');
+
+    function normalizar(valor) { return valor === 'light' ? 'light' : 'dark'; }
+    function leerGuardado() {
+      try { return normalizar(window.localStorage.getItem('smartcampus_tema')); } catch (e) { return 'dark'; }
+    }
+    function aplicarTema(tema, guardar) {
+      var valido = normalizar(tema);
+      root.setAttribute('data-theme', valido);
+      if (guardar !== false) {
+        try { window.localStorage.setItem('smartcampus_tema', valido); } catch (e) { /* sin storage */ }
+      }
+      var meta = $('meta[name="theme-color"]');
+      if (meta) { meta.setAttribute('content', valido === 'light' ? '#f3f6fb' : '#000000'); }
+
+      opciones.forEach(function (op) {
+        var activo = op.getAttribute('data-set-theme') === valido;
+        op.classList.toggle('active', activo);
+        op.setAttribute('aria-checked', activo ? 'true' : 'false');
+      });
+      $$('.theme-check').forEach(function (chk) {
+        chk.hidden = chk.getAttribute('data-check') !== valido;
+      });
+
+      try {
+        window.dispatchEvent(new CustomEvent('smartcampus:tema', { detail: { tema: valido } }));
+      } catch (e) { /* navegadores sin CustomEvent */ }
+    }
+
+    aplicarTema(leerGuardado(), false);
+
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'smartcampus_tema') { aplicarTema(e.newValue, false); }
+    });
+
+    if (btnConfig && menuConfig) {
+      btnConfig.addEventListener('click', function () {
+        var abrir = menuConfig.hidden;
+        if (abrir) { cerrarCampana(); }
+        menuConfig.hidden = !abrir;
+        btnConfig.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      });
+
+      opciones.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          aplicarTema(btn.getAttribute('data-set-theme'), true);
+          cerrarConfigTema();
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!menuConfig.hidden && !e.target.closest('#config-tema')) { cerrarConfigTema(); }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !menuConfig.hidden) { cerrarConfigTema(); btnConfig.focus(); }
+      });
+    }
+  }
+
   /* ---------- Inicio ---------- */
   function iniciar() {
+    configurarTema();
     selectoresCategoria();
     formularioReporte();
     campana();
