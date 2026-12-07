@@ -27,7 +27,7 @@
 <div class="det-grid">
     <div>
         <div class="sec" style="margin-top:0"><h4><i data-lucide="align-left"></i>Descripción</h4>
-            <p style="font-size:13.5px;color:#d5dae4;white-space:pre-line">{{ $inc->descripcion }}</p></div>
+            <p class="inc-desc">{{ $inc->descripcion }}</p></div>
 
         <div class="sec"><h4><i data-lucide="info"></i>Información</h4>
             <dl class="kv">

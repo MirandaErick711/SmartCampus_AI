@@ -58,6 +58,26 @@
                     <div class="notif-panel" id="campana-panel" hidden></div>
                 </div>
             @endunless
+
+            <div class="sc-config-dropdown" id="config-tema">
+                <button type="button" class="btn btn-icon sc-config-btn" id="btn-config-tema" aria-label="Configuración" title="Configuración"
+                    aria-haspopup="menu" aria-expanded="false" aria-controls="menu-config-tema">
+                    <i data-lucide="settings"></i>
+                    <span class="sc-config-label">Configuración</span>
+                </button>
+                <div class="config-panel" id="menu-config-tema" role="menu" aria-labelledby="btn-config-tema" hidden>
+                    <div class="config-panel-title">Apariencia</div>
+                    <button type="button" data-set-theme="dark" class="sc-theme-option" role="menuitemradio" aria-checked="true">
+                        <span class="sc-theme-label"><i data-lucide="moon"></i>Modo oscuro</span>
+                        <span class="theme-check" data-check="dark" aria-hidden="true">✓</span>
+                    </button>
+                    <button type="button" data-set-theme="light" class="sc-theme-option" role="menuitemradio" aria-checked="false">
+                        <span class="sc-theme-label"><i data-lucide="sun"></i>Modo claro</span>
+                        <span class="theme-check" data-check="light" aria-hidden="true" hidden>✓</span>
+                    </button>
+                </div>
+            </div>
+
             <div class="user-chip-top" style="display:flex;align-items:center;gap:8px">
                 <div class="avatar av-{{ $u->grupo() }}" title="{{ $u->nombres }}">{{ $u->iniciales() }}</div>
             </div>
