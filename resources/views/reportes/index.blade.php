@@ -8,12 +8,12 @@
         return compact('etiqueta', 'n', 'ancho', 'color');
     };
     $total = $datos['total'];
-    $colPrioridad = ['Baja' => '#8c94a3', 'Media' => '#00FF66', 'Alta' => '#FFB800', 'Crítica' => '#FF2A5F'];
-    $colEstado = ['#cfd5e0', '#FFB800', '#00E5FF', '#00E5FF', '#00FF66', '#5b6372'];
-    $colCategoria = ['#FFB800', '#00E5FF', '#00FF66', '#B026FF', '#FF2A5F', '#8c94a3', '#ff7a00', '#4d7cff'];
+    $colPrioridad = ['Baja' => 'var(--muted)', 'Media' => 'var(--g)', 'Alta' => 'var(--a)', 'Crítica' => 'var(--r)'];
+    $colEstado = ['var(--text-soft)', 'var(--a)', 'var(--c)', 'var(--c)', 'var(--g)', 'var(--dim)'];
+    $colCategoria = ['var(--a)', 'var(--c)', 'var(--g)', 'var(--p)', 'var(--r)', 'var(--muted)', 'var(--o)', 'var(--b)'];
     $grupos = [
         ['tags', 'Por categoría', $datos['categorias'], fn ($i, $s) => $colCategoria[$i % count($colCategoria)]],
-        ['flame', 'Por prioridad', array_reverse($datos['prioridades']), fn ($i, $s) => $colPrioridad[$s['etiqueta']] ?? '#8c94a3'],
+        ['flame', 'Por prioridad', array_reverse($datos['prioridades']), fn ($i, $s) => $colPrioridad[$s['etiqueta']] ?? 'var(--muted)'],
         ['activity', 'Por estado', $datos['estados'], fn ($i, $s) => $colEstado[$i % count($colEstado)]],
     ];
 @endphp
