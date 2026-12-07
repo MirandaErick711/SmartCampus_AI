@@ -37,7 +37,9 @@ class Etapa3Test extends TestCase
         ], $extra));
     }
 
-    private function u(string $rol, string $nombre = null): User
+
+    private function u(string $rol, ?string $nombre = null): User
+
     {
         return $this->usuario($rol, ['email' => ($nombre ?? $rol) . '@correo.test']);
     }
