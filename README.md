@@ -151,8 +151,9 @@ Si estuvieran comentadas, las pruebas se ejecutarían contra tu MySQL y **borrar
 | `could not find driver` al probar | En `C:\xampp\php\php.ini` quita el `;` de `extension=pdo_sqlite` y reinicia. |
 | Error de certificado al enviar correo (`unable to get local issuer certificate`) | En `php.ini`: `openssl.cafile="C:\xampp\apache\bin\curl-ca-bundle.crt"` y reinicia. |
 | El botón del correo no abre | Revisa `APP_URL` y que el servidor esté corriendo (ver sección Correos). |
-| No puedo entrar con la clave del administrador | Corre `php artisan migrate:fresh --seed` (**borra todos los datos**) o usa **¿Olvidaste tu contraseña?**. |
+| No puedo entrar con la clave del administrador | Utiliza **¿Olvidaste tu contraseña?** para recuperar el acceso. Si es una instalación nueva y todavía no existe el administrador, verifica `SC_ADMIN_EMAIL` y ejecuta `php artisan db:seed --class=AdministradorSeeder`. No utilices `migrate:fresh` en una base de datos con información que quieras conservar. |
 | `php artisan db:show` falla en XAMPP | Es un problema conocido de XAMPP; no afecta al sistema. |
+
 
 ## Estructura
 
