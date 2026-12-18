@@ -38,28 +38,26 @@
 </div>
 
 @if ($resumen)
-    <div class="grid g-kpi" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">
-        <div class="card kpi" style="--k:var(--g)"><div class="l">Cuentas activas<i data-lucide="user-check"></i></div><div class="v">{{ $resumen['activas'] }}</div></div>
-        <div class="card kpi" style="--k:var(--a)"><div class="l">Por aprobar<i data-lucide="hourglass"></i></div><div class="v">{{ $resumen['pendientes'] }}</div></div>
-        <div class="card kpi" style="--k:var(--c)"><div class="l">Invitaciones<i data-lucide="mail"></i></div><div class="v">{{ $resumen['invitadas'] }}</div></div>
-        <div class="card kpi" style="--k:var(--dim)"><div class="l">Desactivadas<i data-lucide="user-x"></i></div><div class="v">{{ $resumen['inactivas'] }}</div></div>
+    <div class="card cuentas" style="margin-bottom:16px">
+        <div class="cuentas-h"><span class="stat-ico" style="--k:var(--p)" aria-hidden="true"><i data-lucide="users"></i></span><div><div class="stat-l">Cuentas de usuario</div><div class="stat-s">Estado de las cuentas del sistema</div></div></div>
+        <div class="cuentas-l">
+            @foreach ([['Activas', $resumen['activas'], 'var(--g)'], ['Por aprobar', $resumen['pendientes'], 'var(--a)'], ['Invitaciones', $resumen['invitadas'], 'var(--c)'], ['Desactivadas', $resumen['inactivas'], 'var(--dim)']] as [$n, $v, $c])
+                <div class="cuenta" style="--k:{{ $c }}"><span class="punto"></span><span class="n">{{ $n }}</span><b data-count="{{ $v }}">{{ $v }}</b></div>
+            @endforeach
+        </div>
     </div>
     @if ($resumen['pendientes'] > 0)
         <div class="note-box"><i data-lucide="hourglass"></i><div>Hay {{ $resumen['pendientes'] }} solicitud(es) de cuenta esperando tu aprobación. <a href="{{ route('usuarios.index') }}">Revisarlas</a></div></div>
     @endif
 @endif
 
-<div class="grid g-kpi" style="margin-bottom:16px">
+<div class="stats" style="margin-bottom:16px">
     @foreach ($tarjetas as [$etiqueta, $valor, $sub, $color, $icono, $sufijo])
-        <div class="card kpi" style="--k:{{ $color }}">
-            <div class="l">{{ $etiqueta }}<i data-lucide="{{ $icono }}"></i></div>
-            <div class="v"><span data-count="{{ $valor }}">{{ $valor }}</span>{{ $sufijo }}</div>
-            <div class="s">{{ $sub }}</div>
-        </div>
+        @include('partials.stat', compact('etiqueta', 'valor', 'sub', 'color', 'icono', 'sufijo'))
     @endforeach
 </div>
 
-<div class="grid g-3" style="margin-bottom:16px">
+<div class="grid g-3 graficos" style="margin-bottom:16px">
     <div class="card"><div class="card-h"><h3><i data-lucide="pie-chart"></i>Por categoría</h3></div><div class="chart-box"><canvas id="gr-categoria" role="img" aria-label="Incidencias por categoría"></canvas></div></div>
     <div class="card"><div class="card-h"><h3><i data-lucide="map-pin"></i>Pabellones con más incidencias</h3></div><div class="chart-box"><canvas id="gr-pabellon" role="img" aria-label="Incidencias por pabellón"></canvas></div></div>
     <div class="card"><div class="card-h"><h3><i data-lucide="activity"></i>Distribución por estado</h3></div><div class="chart-box"><canvas id="gr-estado" role="img" aria-label="Incidencias por estado"></canvas></div></div>

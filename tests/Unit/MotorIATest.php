@@ -34,14 +34,16 @@ class MotorIATest extends TestCase
         $this->assertSame('Instalaciones eléctricas', $r['subcategoria']);
     }
 
-    public function test_la_foto_sube_la_confianza_y_agrega_objetos(): void
+    public function test_el_motor_de_reglas_no_inventa_lo_que_hay_en_la_foto(): void
     {
         $sin = $this->motor->analizar('Proyector', 'El proyector no enciende', false);
         $con = $this->motor->analizar('Proyector', 'El proyector no enciende', true);
 
-        $this->assertGreaterThan($sin['confianza'], $con['confianza']);
+        // Las reglas solo leen el texto: la foto no cambia la confianza ni genera "objetos detectados".
+        $this->assertSame($sin['confianza'], $con['confianza']);
         $this->assertSame([], $sin['objetos']);
-        $this->assertCount(2, $con['objetos']);
+        $this->assertSame([], $con['objetos']);
+        $this->assertStringContainsString('solo analiza el texto', $con['explicacion'][1]);
         $this->assertSame(Prioridad::Alta, $con['prioridad']);
     }
 

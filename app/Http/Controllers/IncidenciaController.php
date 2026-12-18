@@ -163,6 +163,7 @@ class IncidenciaController extends Controller
             'descripcion_sugerida' => $r['descripcion_sugerida'] ?? '',
             'hits'                 => $r['hits'],
             'objetos'              => $r['objetos'],
+            'justificacion'        => $r['justificacion'] ?? '',
             'explicacion'          => $r['explicacion'],
         ]);
     }

@@ -6,8 +6,8 @@ use App\Enums\Prioridad;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Motor de IA multimodal (simulado, basado en reglas).
- * Analiza texto + presencia de foto + ubicación y sugiere categoría, subcategoría, prioridad y confianza.
+ * Motor de clasificación basado en reglas (palabras clave). Es el respaldo cuando Gemini no está disponible.
+ * Analiza solo el texto y la ubicación; no interpreta imágenes.
  * Está aislado aquí para poder cambiarlo algún día por un modelo real (visión + lenguaje) sin tocar el resto.
  */
 class MotorIA implements ClasificadorIA
@@ -43,17 +43,6 @@ class MotorIA implements ClasificadorIA
             'Sillas y mesas'      => ['silla', 'carpeta', 'mesa', 'escritorio'],
             'Pizarras y estantes' => ['pizarra', 'estante', 'casillero', 'armario'],
         ],
-    ];
-
-    /** "Objetos detectados" en la foto (simulado según la categoría). */
-    private const OBJETOS = [
-        'Infraestructura' => ['Luminaria / punto de luz', 'Instalación eléctrica', 'Superficie de techo o pared', 'Marco de puerta'],
-        'Tecnología'      => ['Equipo electrónico', 'Puerto / cableado de red', 'Estación de trabajo', 'Pantalla o monitor'],
-        'Equipamiento'    => ['Pantalla o proyector', 'Equipo de laboratorio', 'Soporte de equipo', 'Instrumento de medición'],
-        'Servicios'       => ['Instalación sanitaria', 'Tubería o grifo', 'Área común', 'Punto de mantenimiento'],
-        'Seguridad'       => ['Punto de acceso', 'Cerradura o puerta', 'Cámara o sensor', 'Zona de control'],
-        'Limpieza'        => ['Zona de residuos', 'Superficie sucia', 'Área común', 'Tachos y contenedores'],
-        'Mobiliario'      => ['Silla o carpeta', 'Superficie de mesa', 'Estructura metálica / madera', 'Pizarra'],
     ];
 
     /** Palabras que indican urgencia, de la más grave a la menos grave. */
@@ -116,8 +105,8 @@ class MotorIA implements ClasificadorIA
 
         // 3) Confianza
         $confianza = $reconocida
-            ? min(98, 72 + count($aciertos) * 7 + ($tieneImagen ? 8 : 0) + $this->huella($texto) % 4)
-            : ($tieneImagen ? 56 : 44);
+            ? min(95, 70 + count($aciertos) * 7 + $this->huella($texto) % 4)
+            : 44;
 
         // 4) Prioridad por términos de urgencia
         $prioridad = Prioridad::Baja;
@@ -132,10 +121,8 @@ class MotorIA implements ClasificadorIA
             }
         }
 
-        // 5) Objetos "detectados" en la foto
-        $objetos = self::OBJETOS[$mejor];
-        usort($objetos, fn ($a, $b) => $this->huella($a . $texto) <=> $this->huella($b . $texto));
-        $objetos = $tieneImagen ? array_slice($objetos, 0, 2) : [];
+        // 5) Este motor no analiza imágenes: no se reportan objetos "detectados".
+        $objetos = [];
 
         $ubicacion = $pabellon !== '' ? $pabellon . ' · ' . ($aula !== '' ? $aula : '—') : 'ubicación sin completar';
         $explicacion = [
@@ -143,7 +130,7 @@ class MotorIA implements ClasificadorIA
                 ? 'Texto: se identificaron ' . count($aciertos) . ' palabra(s) clave (' . implode(', ', $aciertos) . ') asociadas a «' . $mejor . '».'
                 : 'Texto: no se hallaron palabras clave concluyentes; se aplicó la categoría por defecto con baja confianza. Revisa la clasificación manualmente.',
             $tieneImagen
-                ? 'Evidencia visual: la fotografía fue analizada y es coherente con ' . mb_strtolower(implode(' y ', $objetos)) . '.'
+                ? 'Evidencia visual: se adjuntó una fotografía, pero el motor de reglas solo analiza el texto; la imagen queda como evidencia para el operador.'
                 : 'Evidencia visual: no se adjuntó fotografía; el análisis se basa solo en el texto (menor confianza).',
             'Características: ' . $ubicacion . ($area !== '' ? ' · área «' . $area . '»' : '') . '. '
                 . ($motivo ? 'Urgencia detectada por «' . $motivo . '».' : 'Sin términos de urgencia: prioridad baja.')

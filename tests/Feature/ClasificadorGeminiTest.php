@@ -170,4 +170,91 @@ class ClasificadorGeminiTest extends TestCase
         $this->assertSame(Prioridad::Critica, $inc->prioridad);
         $this->assertSame(Prioridad::Critica, $inc->analisis->prioridad);
     }
+
+    public function test_usa_la_configuracion_recomendada_para_gemini_3(): void
+    {
+        $this->activarGemini();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->valida(), 200)]);
+
+        app(ClasificadorIA::class)->analizar('Chispas', 'Salen chispas del tablero', false);
+
+        Http::assertSent(function (Request $q) {
+            $cfg = $q->data()['generationConfig'];
+
+            return ! array_key_exists('temperature', $cfg)                      // temperatura por defecto (1.0)
+                && ($cfg['thinkingConfig']['thinkingLevel'] ?? null) === 'LOW'  // razonamiento bajo: rápido
+                && in_array('Instalaciones eléctricas', $cfg['responseSchema']['properties']['subcategoria']['enum'], true);
+        });
+    }
+
+    public function test_si_el_modelo_no_acepta_el_razonamiento_reintenta_sin_el(): void
+    {
+        $this->activarGemini();
+        Http::fakeSequence('generativelanguage.googleapis.com/*')
+            ->push(['error' => ['status' => 'INVALID_ARGUMENT']], 400)
+            ->push($this->valida(), 200);
+
+        $r = app(ClasificadorIA::class)->analizar('Chispas', 'Salen chispas del tablero', false);
+
+        $this->assertSame('Infraestructura', $r['categoria']);
+        $this->assertDatabaseHas('ia_interacciones', ['metodo' => 'gemini_texto', 'exitosa' => true]);
+        Http::assertSentCount(2);
+    }
+
+    public function test_la_justificacion_explica_el_porque_de_la_clasificacion(): void
+    {
+        $this->activarGemini();
+        $porque = 'El reporte menciona chispas y olor a quemado en el tablero del pasillo, señales de un cortocircuito '
+            . 'que puede iniciar un incendio; por el riesgo inmediato para estudiantes y docentes la prioridad es crítica.';
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->valida(['justificacion' => $porque]), 200)]);
+
+        $r = app(ClasificadorIA::class)->analizar('Chispas', 'Salen chispas del tablero', false);
+
+        $this->assertSame($porque, $r['justificacion']);
+        $this->assertStringContainsString($porque, $r['explicacion'][0]);
+        Http::assertSent(fn (Request $q) => str_contains($q->data()['systemInstruction']['parts'][0]['text'], 'entre 30 y 40 palabras'));
+    }
+
+    public function test_respuesta_cortada_por_tokens_usa_respaldo(): void
+    {
+        $this->activarGemini();
+        $cortada = $this->valida();
+        $cortada['candidates'][0]['finishReason'] = 'MAX_TOKENS';
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($cortada, 200)]);
+
+        app(ClasificadorIA::class)->analizar('Chispas', 'Salen chispas del tablero', false);
+
+        $this->assertStringContainsString('límite de tokens', IaInteraccion::first()->error);
+    }
+
+    public function test_una_foto_grande_de_celular_se_reduce_y_si_se_envia(): void
+    {
+        $this->activarGemini();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->valida(), 200)]);
+
+        // Foto de 4000x3000 (como la de un celular) que pesa entre 4 y 8 MB: antes no llegaba a Gemini.
+        $img = imagecreatetruecolor(4000, 3000);
+        for ($i = 0; $i < 1_500_000; $i++) {
+            imagesetpixel($img, random_int(0, 3999), random_int(0, 2999), random_int(0, 0xFFFFFF));
+        }
+        ob_start();
+        imagepng($img, null, 9);
+        $png = (string) ob_get_clean();
+        $this->assertGreaterThan(4_000_000, strlen($png));
+        $this->assertLessThan(8_000_000, strlen($png));
+        $foto = UploadedFile::fake()->createWithContent('celular.png', $png);
+
+        app(ClasificadorIA::class)->analizar('Chispas', 'Chispas en el tablero', true, '', '', '', $foto);
+
+        $this->assertDatabaseHas('ia_interacciones', ['metodo' => 'gemini_multimodal']);
+        Http::assertSent(function (Request $q) {
+            $parte = $q->data()['contents'][0]['parts'][1]['inline_data'] ?? null;
+            if ($parte === null || $parte['mime_type'] !== 'image/jpeg') {
+                return false;
+            }
+            [$w, $h] = getimagesizefromstring(base64_decode($parte['data']));
+
+            return max($w, $h) === 1280 && strlen($parte['data']) < 4_000_000;
+        });
+    }
 }

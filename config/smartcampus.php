@@ -43,7 +43,11 @@ return [
         'proveedor' => env('IA_PROVEEDOR', 'reglas'),
         'key'       => env('IA_API_KEY'),                              // solo en .env, nunca en el repositorio
         'modelo'    => env('IA_MODELO', 'gemini-flash-latest'),         // fija una versión concreta para la evaluación
-        'timeout'   => (int) env('IA_TIMEOUT', 20),                    // segundos
+        'timeout'   => (int) env('IA_TIMEOUT', 25),                    // segundos
+        // Nivel de razonamiento de Gemini 3 (MINIMAL, LOW, MEDIUM, HIGH). LOW: rápido y suficiente para clasificar.
+        'razonamiento' => strtoupper((string) env('IA_RAZONAMIENTO', 'LOW')),
+        // Lado mayor (px) al que se reduce la foto antes de enviarla: sube rápido y no excede el límite de la API.
+        'imagen_px' => (int) env('IA_IMAGEN_PX', 1280),
         'max_confianza_imagen' => (int) env('IA_MAX_CONFIANZA_IMAGEN', 70), // tope cuando solo hay foto (menos confiable)
         'url'       => env('IA_URL', 'https://generativelanguage.googleapis.com/v1beta'),
     ],

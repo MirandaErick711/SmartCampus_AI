@@ -30,14 +30,14 @@
     </div>
 </div>
 
-<div class="grid g-kpi" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">
-    <div class="card kpi" style="--k:var(--g)"><div class="l">Incidencias totales</div><div class="v">{{ $total }}</div><div class="s">Registradas en el sistema</div></div>
-    <div class="card kpi" style="--k:var(--r)"><div class="l">Críticas activas</div><div class="v">{{ $datos['kpis']['criticas'] }}</div><div class="s">Atención inmediata</div></div>
-    <div class="card kpi" style="--k:var(--c)"><div class="l">Tiempo medio de resolución</div><div class="v">{{ $datos['tiempoMedioHoras'] ?? '—' }}<span style="font-size:14px">{{ $datos['tiempoMedioHoras'] !== null ? ' h' : '' }}</span></div><div class="s">Desde el registro hasta «Resuelta»</div></div>
-    <div class="card kpi" style="--k:var(--p)"><div class="l">Confianza media IA</div><div class="v">{{ $datos['confianzaMedia'] }}%</div><div class="s">{{ $datos['corregidas'] }} clasificación(es) corregida(s)</div></div>
+<div class="stats" style="margin-bottom:16px">
+    @include('partials.stat', ['etiqueta' => 'Incidencias totales', 'valor' => $total, 'sub' => 'Registradas en el sistema', 'color' => 'var(--g)', 'icono' => 'layers'])
+    @include('partials.stat', ['etiqueta' => 'Críticas activas', 'valor' => $datos['kpis']['criticas'], 'sub' => 'Atención inmediata', 'color' => 'var(--r)', 'icono' => 'flame'])
+    @include('partials.stat', ['etiqueta' => 'Tiempo medio de resolución', 'valor' => $datos['tiempoMedioHoras'] ?? '—', 'sub' => 'Desde el registro hasta «Resuelta»', 'color' => 'var(--c)', 'icono' => 'timer', 'sufijo' => $datos['tiempoMedioHoras'] !== null ? ' h' : '', 'contar' => false])
+    @include('partials.stat', ['etiqueta' => 'Confianza media IA', 'valor' => $datos['confianzaMedia'], 'sub' => $datos['corregidas'] . ' clasificación(es) corregida(s)', 'color' => 'var(--p)', 'icono' => 'brain-circuit', 'sufijo' => '%', 'contar' => false])
 </div>
 
-<div class="grid g-3">
+<div class="grid g-3 graficos">
     @foreach ($grupos as [$icono, $titulo, $serie, $color])
         <div class="card">
             <div class="card-h"><h3><i data-lucide="{{ $icono }}"></i>{{ $titulo }}</h3></div>

@@ -171,8 +171,21 @@
                             @foreach ($ia->lista('objetos') as $o)<span class="chip chip-p"><i data-lucide="scan-eye"></i>{{ $o }}</span>@endforeach
                         </div>
                     @endif
+                    @php
+                        $lineas = explode("\n", (string) $ia->explicacion);
+                        $porque = collect($lineas)->first(fn ($l) => str_starts_with($l, 'Razonamiento de la IA'));
+                    @endphp
+                    @if ($porque)
+                        <div class="ai-porque">
+                            <div class="ai-porque-h"><i data-lucide="brain-circuit"></i>¿Por qué esta clasificación?</div>
+                            <p>{{ trim(\Illuminate\Support\Str::after($porque, ':')) }}</p>
+                        </div>
+                    @endif
                     <div class="expl">
-                        @foreach (explode("\n", $ia->explicacion) as $linea)<div><i data-lucide="chevron-right"></i><span>{{ $linea }}</span></div>@endforeach
+                        @foreach ($lineas as $linea)
+                            @continue($linea === $porque)
+                            <div><i data-lucide="chevron-right"></i><span>{{ $linea }}</span></div>
+                        @endforeach
                     </div>
                 </div></div>
         @endif

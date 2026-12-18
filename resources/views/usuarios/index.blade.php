@@ -70,13 +70,9 @@
 @endif
 
 {{-- ===== Resumen por rol ===== --}}
-<div class="grid g-kpi" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px">
+<div class="stats stats-3" style="margin-bottom:16px">
     @foreach ($porRol as $r)
-        <div class="card kpi" style="--k:{{ $colorGrupo[$r->grupo] ?? 'var(--g)' }}">
-            <div class="l">{{ $r->nombre }}</div>
-            <div class="v">{{ $r->activos }}</div>
-            <div class="s">activa(s)</div>
-        </div>
+        @include('partials.stat', ['etiqueta' => $r->nombre, 'valor' => $r->activos, 'sub' => 'cuenta(s) activa(s)', 'color' => $colorGrupo[$r->grupo] ?? 'var(--g)', 'icono' => ['reportante' => 'user-pen', 'operador' => 'clipboard-check', 'tecnico' => 'hard-hat', 'administrador' => 'shield-check'][$r->grupo] ?? 'user'])
     @endforeach
 </div>
 

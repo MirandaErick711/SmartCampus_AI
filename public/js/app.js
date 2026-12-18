@@ -2,6 +2,7 @@
    Todo el HTML lo genera Laravel (Blade); aquí solo hay interacción:
    cuadros (modales), menú móvil, avisos y confirmaciones. */
 (function () {
+  document.documentElement.classList.add('js');
   'use strict';
 
   var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
@@ -185,19 +186,46 @@
       });
     }
 
-    /* --- Foto: elegir, arrastrar, vista previa --- */
-    var archivo = $('#f-foto'), caja = $('#foto-caja'), dz = $('#dz');
+    /* --- Foto: tomar con la cámara, elegir de la galería o arrastrar; se optimiza en el navegador --- */
+    var archivo = $('#f-foto'), camara = $('#f-camara'), caja = $('#foto-caja'), dz = $('#dz');
     var cajaInicial = caja.innerHTML;
+    var LADO_MAX = 1920, CALIDAD = 0.85;
     function quitarFoto() {
-      archivo.value = '';
+      archivo.value = ''; if (camara) { camara.value = ''; }
       caja.innerHTML = cajaInicial;
       dz = $('#dz'); enlazarDz(); iconos();
+    }
+    /* Reduce la foto (lado mayor 1920 px, JPEG) respetando la orientación; si no se puede, usa la original. */
+    function optimizar(f) {
+      if (!window.createImageBitmap || !window.HTMLCanvasElement || f.type === 'image/gif') { return Promise.resolve(f); }
+      return createImageBitmap(f, { imageOrientation: 'from-image' }).then(function (bmp) {
+        var escala = Math.min(1, LADO_MAX / Math.max(bmp.width, bmp.height));
+        if (escala === 1 && f.size <= 2 * 1024 * 1024 && f.type !== 'image/png') { return f; }
+        var lienzo = document.createElement('canvas');
+        lienzo.width = Math.round(bmp.width * escala); lienzo.height = Math.round(bmp.height * escala);
+        lienzo.getContext('2d').drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+        return new Promise(function (ok) {
+          lienzo.toBlob(function (b) {
+            if (!b || b.size >= f.size) { ok(f); return; }
+            var nombre = (f.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg';
+            ok(new File([b], nombre, { type: 'image/jpeg', lastModified: Date.now() }));
+          }, 'image/jpeg', CALIDAD);
+        });
+      }).catch(function () { return f; });
+    }
+    function usarArchivo(f) {
+      if (!f) { return; }
+      if (!/^image\//.test(f.type)) { avisar('El archivo debe ser una imagen.'); archivo.value = ''; return; }
+      optimizar(f).then(function (lista) {
+        if (['image/jpeg', 'image/png', 'image/webp'].indexOf(lista.type) === -1) { avisar('La imagen debe ser JPG, PNG o WEBP.'); archivo.value = ''; return; }
+        if (lista.size > 8 * 1024 * 1024) { avisar('La imagen supera los 8 MB.'); archivo.value = ''; return; }
+        try { var dt = new DataTransfer(); dt.items.add(lista); archivo.files = dt.files; } catch (e) { if (f !== lista) { avisar('No se pudo preparar la foto.'); return; } }
+        mostrarFoto();
+      });
     }
     function mostrarFoto() {
       var f = archivo.files && archivo.files[0];
       if (!f) { return; }
-      if (['image/jpeg', 'image/png', 'image/webp'].indexOf(f.type) === -1) { avisar('La imagen debe ser JPG, PNG o WEBP.'); archivo.value = ''; return; }
-      if (f.size > 8 * 1024 * 1024) { avisar('La imagen supera los 8 MB.'); archivo.value = ''; return; }
       caja.innerHTML = '';
       var envoltorio = el('div', 'scan-wrap'); envoltorio.id = 'scan-wrap';
       var img = document.createElement('img'); img.alt = 'Evidencia de la incidencia'; img.src = URL.createObjectURL(f);
@@ -210,16 +238,23 @@
     }
     function enlazarDz() {
       if (!dz) { return; }
+      var bc = $('#btn-camara'), bg = $('#btn-galeria');
+      if (bc) { bc.addEventListener('click', function (e) { e.stopPropagation(); camara.click(); }); }
+      if (bg) { bg.addEventListener('click', function (e) { e.stopPropagation(); archivo.click(); }); }
       dz.addEventListener('click', function () { archivo.click(); });
-      dz.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); archivo.click(); } });
+      dz.addEventListener('keydown', function (e) { if (e.target === dz && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); archivo.click(); } });
       dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('over'); });
       dz.addEventListener('dragleave', function () { dz.classList.remove('over'); });
       dz.addEventListener('drop', function (e) {
         e.preventDefault(); dz.classList.remove('over');
-        if (e.dataTransfer && e.dataTransfer.files.length) { archivo.files = e.dataTransfer.files; mostrarFoto(); }
+        if (e.dataTransfer && e.dataTransfer.files.length) { usarArchivo(e.dataTransfer.files[0]); }
       });
     }
-    archivo.addEventListener('change', mostrarFoto);
+    archivo.addEventListener('change', function () {
+      var f = archivo.files && archivo.files[0];
+      if (f) { usarArchivo(f); }
+    });
+    if (camara) { camara.addEventListener('change', function () { usarArchivo(camara.files && camara.files[0]); camara.value = ''; }); }
     enlazarDz();
 
     /* --- Análisis con IA (vista previa; no guarda nada) --- */
@@ -253,9 +288,16 @@
         if (r.descripcion_sugerida) { var dd = el('div', 'muted', r.descripcion_sugerida); dd.style.fontSize = '12.5px'; gen.appendChild(dd); }
         cont.appendChild(gen);
       }
+      if (r.justificacion) {
+        var porque = el('div', 'ai-porque');
+        var ph = el('div', 'ai-porque-h'); ph.appendChild(icono('brain-circuit')); ph.appendChild(document.createTextNode('¿Por qué esta clasificación?'));
+        porque.appendChild(ph); porque.appendChild(el('p', '', r.justificacion));
+        cont.appendChild(porque);
+      }
       var expl = el('div', 'expl');
-      (r.explicacion || []).forEach(function (t, i) {
-        var f = el('div'); f.appendChild(icono(['file-text', 'image', 'map-pin'][i] || 'info')); f.appendChild(el('span', '', t)); expl.appendChild(f);
+      (r.explicacion || []).filter(function (t) { return !(r.justificacion && t.indexOf('Razonamiento de la IA') === 0); }).forEach(function (t) {
+        var ic = /^Evidencia/.test(t) ? 'image' : (/^Prioridad|^Características/.test(t) ? 'gauge' : (/^Aviso/.test(t) ? 'triangle-alert' : 'file-text'));
+        var f = el('div'); f.appendChild(icono(ic)); f.appendChild(el('span', '', t)); expl.appendChild(f);
       });
       cont.appendChild(expl);
       return cont;
@@ -395,24 +437,11 @@
     if (e.target.closest('[data-imprimir]')) { e.preventDefault(); window.print(); }
   });
 
-  /* ---------- Tema (oscuro / claro) y menú de Configuración ---------- */
-  function cerrarConfigTema() {
-    var menu = document.getElementById('menu-config-tema');
-    var btn = document.getElementById('btn-config-tema');
-    if (menu) { menu.hidden = true; }
-    if (btn) { btn.setAttribute('aria-expanded', 'false'); }
-  }
-  function cerrarCampana() {
-    var panel = document.getElementById('campana-panel');
-    var btn = document.getElementById('campana-btn');
-    if (panel) { panel.hidden = true; }
-    if (btn) { btn.setAttribute('aria-expanded', 'false'); }
-  }
+  /* ---------- Tema (oscuro / claro): un solo botón con sol y luna ---------- */
+  function cerrarConfigTema() { /* compatibilidad: ya no hay menú de configuración */ }
   function configurarTema() {
     var root = document.documentElement;
-    var btnConfig = document.getElementById('btn-config-tema');
-    var menuConfig = document.getElementById('menu-config-tema');
-    var opciones = $$('.sc-theme-option');
+    var botones = $$('[data-tema-toggle]');
 
     function normalizar(valor) { return valor === 'light' ? 'light' : 'dark'; }
     function leerGuardado() {
@@ -425,55 +454,96 @@
         try { window.localStorage.setItem('smartcampus_tema', valido); } catch (e) { /* sin storage */ }
       }
       var meta = $('meta[name="theme-color"]');
-      if (meta) { meta.setAttribute('content', valido === 'light' ? '#f3f6fb' : '#000000'); }
-
-      opciones.forEach(function (op) {
-        var activo = op.getAttribute('data-set-theme') === valido;
-        op.classList.toggle('active', activo);
-        op.setAttribute('aria-checked', activo ? 'true' : 'false');
-      });
-      $$('.theme-check').forEach(function (chk) {
-        chk.hidden = chk.getAttribute('data-check') !== valido;
-      });
-
+      if (meta) { meta.setAttribute('content', valido === 'light' ? '#eef3fb' : '#000000'); }
+      var texto = valido === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+      botones.forEach(function (b) { b.setAttribute('aria-label', texto); b.setAttribute('title', texto); });
       try {
         window.dispatchEvent(new CustomEvent('smartcampus:tema', { detail: { tema: valido } }));
       } catch (e) { /* navegadores sin CustomEvent */ }
     }
 
     aplicarTema(leerGuardado(), false);
-
     window.addEventListener('storage', function (e) {
       if (e.key === 'smartcampus_tema') { aplicarTema(e.newValue, false); }
     });
+    botones.forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.classList.add('tema-cambiando');
+        aplicarTema(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true);
+        b.classList.remove('giro'); void b.offsetWidth; b.classList.add('giro');
+        setTimeout(function () { root.classList.remove('tema-cambiando'); }, 450);
+      });
+    });
+  }
 
-    if (btnConfig && menuConfig) {
-      btnConfig.addEventListener('click', function () {
-        var abrir = menuConfig.hidden;
-        if (abrir) { cerrarCampana(); }
-        menuConfig.hidden = !abrir;
-        btnConfig.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  /* ---------- Filtros plegables de la bandeja (celular) ---------- */
+  function filtrosPlegables() {
+    $$('[data-filtros]').forEach(function (caja) {
+      if (caja.hasAttribute('data-activos')) { caja.classList.add('abiertos'); }
+      var b = caja.querySelector('[data-toggle-filtros]');
+      if (!b) { return; }
+      b.setAttribute('aria-expanded', caja.classList.contains('abiertos') ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        var abierto = caja.classList.toggle('abiertos');
+        b.setAttribute('aria-expanded', abierto ? 'true' : 'false');
       });
+    });
+  }
 
-      opciones.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          aplicarTema(btn.getAttribute('data-set-theme'), true);
-          cerrarConfigTema();
-        });
+  /* ---------- Landing: aparecer al hacer scroll ---------- */
+  function revelarAlScroll() {
+    var els = $$('.revelar');
+    if (!els.length) { return; }
+    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('visible'); }); return; }
+    var obs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('visible'); obs.unobserve(en.target); }
       });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    els.forEach(function (e) { obs.observe(e); });
+  }
 
-      document.addEventListener('click', function (e) {
-        if (!menuConfig.hidden && !e.target.closest('#config-tema')) { cerrarConfigTema(); }
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !menuConfig.hidden) { cerrarConfigTema(); btnConfig.focus(); }
-      });
-    }
+  /* ---------- Tablas: deslizar de lado en el celular ---------- */
+  function tablasDeslizables() {
+    $$('.tbl-wrap').forEach(function (caja) {
+      if (caja.parentNode.classList.contains('tbl-marco')) { return; }
+      var marco = document.createElement('div');
+      marco.className = 'tbl-marco';
+      caja.parentNode.insertBefore(marco, caja);
+      var pista = document.createElement('p');
+      pista.className = 'tbl-pista';
+      pista.innerHTML = '<i data-lucide="move-horizontal"></i>Desliza para ver más columnas';
+      marco.appendChild(pista);
+      marco.appendChild(caja);
+      function revisar() {
+        var sobra = caja.scrollWidth - caja.clientWidth;
+        marco.classList.toggle('desplazable', sobra > 4);
+        marco.classList.toggle('hay-mas', sobra > 4 && caja.scrollLeft < sobra - 4);
+      }
+      caja.addEventListener('scroll', revisar, { passive: true });
+      window.addEventListener('resize', revisar);
+      revisar();
+    });
+  }
+
+  /* ---------- Entrada escalonada de bloques, tarjetas y barras ---------- */
+  function entradaEscalonada() {
+    var vista = document.getElementById('view');
+    if (!vista) { return; }
+    Array.prototype.forEach.call(vista.children, function (el, i) { el.style.setProperty('--d', Math.min(i * 0.07, 0.5) + 's'); });
+    $$('#view .stats, #view .graficos').forEach(function (g) {
+      Array.prototype.forEach.call(g.children, function (el, i) { el.style.setProperty('--d', Math.min(i * 0.06, 0.6) + 's'); });
+    });
+    $$('#view .bar-row').forEach(function (fila, i) { fila.style.setProperty('--d', Math.min((i % 8) * 0.05, 0.4) + 's'); });
   }
 
   /* ---------- Inicio ---------- */
   function iniciar() {
+    revelarAlScroll();
+    entradaEscalonada();
+    tablasDeslizables();
     configurarTema();
+    filtrosPlegables();
     selectoresCategoria();
     formularioReporte();
     campana();

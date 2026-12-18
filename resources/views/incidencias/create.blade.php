@@ -53,11 +53,17 @@
         <div class="card">
             <div class="card-h"><h3><i data-lucide="camera"></i>Evidencia fotográfica</h3><span class="chip">Opcional si escribes · mejora la confianza IA</span></div>
             <input type="file" id="f-foto" name="foto" accept="image/jpeg,image/png,image/webp" hidden>
+            <input type="file" id="f-camara" accept="image/*" capture="environment" hidden>
             <div id="foto-caja">
                 <div class="dropzone" id="dz" tabindex="0" role="button" aria-label="Elegir una fotografía">
-                    <i data-lucide="upload-cloud"></i>
-                    <div><b>Arrastra una imagen</b> o haz clic para seleccionar</div>
-                    <div class="dim" style="font-size:11px;margin-top:4px">JPG, PNG o WEBP · máx. 8 MB</div>
+                    <i data-lucide="image-plus"></i>
+                    <div class="dz-pc"><b>Arrastra una imagen</b> o elige una opción</div>
+                    <div class="dz-mov"><b>Agrega una foto del problema</b></div>
+                    <div class="dz-botones">
+                        <button type="button" class="btn btn-primary dz-camara" id="btn-camara"><i data-lucide="camera"></i>Tomar foto</button>
+                        <button type="button" class="btn dz-galeria" id="btn-galeria"><i data-lucide="images"></i>Elegir de la galería</button>
+                    </div>
+                    <div class="dim" style="font-size:11px">JPG, PNG o WEBP · se optimiza automáticamente</div>
                 </div>
             </div>
             @error('foto')<div class="field-err" role="alert" style="margin-top:8px">{{ $message }}</div>@enderror
