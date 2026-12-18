@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Prioridad;
 use App\Support\Privacidad;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -60,12 +61,8 @@ class ClasificadorGemini implements ClasificadorIA
                 $sinTexto,
             );
 
-            $resp = $this->enviar($modelo, $cuerpo);
-            // Si el modelo configurado no acepta el nivel de razonamiento, se reintenta una vez sin él.
-            if ($resp->status() === 400 && isset($cuerpo['generationConfig']['thinkingConfig'])) {
-                unset($cuerpo['generationConfig']['thinkingConfig']);
-                $resp = $this->enviar($modelo, $cuerpo);
-            }
+            [$resp, $usado] = $this->pedir($modelo, $cuerpo);
+            $meta['modelo'] = $usado;
 
             $meta['tokens_in'] = $resp->json('usageMetadata.promptTokenCount');
             $meta['tokens_out'] = $resp->json('usageMetadata.candidatesTokenCount');
@@ -94,6 +91,53 @@ class ClasificadorGemini implements ClasificadorIA
 
             return $r;
         }
+    }
+
+    /**
+     * Envía la petición y resiste caídas temporales de Google (429, 500, 503, 504 o sin conexión):
+     * reintenta tras una pausa corta y, si sigue saturado, prueba los modelos de respaldo.
+     *
+     * @return array{0: Response, 1: string} respuesta y modelo que respondió
+     */
+    private function pedir(string $modelo, array $cuerpo): array
+    {
+        $respaldo = array_filter(array_map('trim', explode(',', (string) config('smartcampus.ia.modelos_respaldo', ''))));
+        // El modelo principal dos veces (una caída de un segundo es común) y luego cada respaldo distinto.
+        $intentos = array_merge([$modelo, $modelo], array_values(array_diff(array_unique($respaldo), [$modelo])));
+        $limite = microtime(true) + (int) config('smartcampus.ia.tiempo_total', 40);
+        $ultimo = null;
+
+        foreach ($intentos as $i => $m) {
+            if ($i > 0) {
+                if (microtime(true) + 2 > $limite) {
+                    break;
+                }
+                usleep($i === 1 ? 700_000 : 300_000);
+            }
+            try {
+                $resp = $this->enviar($m, $cuerpo);
+                // Si el modelo no acepta el nivel de razonamiento, se repite una vez sin él.
+                if ($resp->status() === 400 && isset($cuerpo['generationConfig']['thinkingConfig'])) {
+                    $sinRazonamiento = $cuerpo;
+                    unset($sinRazonamiento['generationConfig']['thinkingConfig']);
+                    $resp = $this->enviar($m, $sinRazonamiento);
+                }
+            } catch (ConnectionException $e) {
+                $ultimo = $e;
+                continue;
+            }
+            $saturado = in_array($resp->status(), [429, 500, 502, 503, 504], true);
+            $respaldoInexistente = $i >= 2 && $resp->status() === 404; // un modelo de respaldo retirado no corta la cadena
+            if (! $saturado && ! $respaldoInexistente) {
+                return [$resp, $m];
+            }
+            $ultimo = $resp;
+        }
+
+        if ($ultimo instanceof Response) {
+            return [$ultimo, $m];
+        }
+        throw new \RuntimeException('Sin conexión con el servicio de IA' . ($ultimo ? ': ' . $ultimo->getMessage() : ''));
     }
 
     private function enviar(string $modelo, array $cuerpo): Response

@@ -143,6 +143,40 @@ class ClasificadorGeminiTest extends TestCase
         $this->assertStringContainsString('429', IaInteraccion::first()->error);
     }
 
+    public function test_si_google_esta_saturado_reintenta_y_usa_un_modelo_de_respaldo(): void
+    {
+        $this->activarGemini();
+        config(['smartcampus.ia.modelos_respaldo' => 'gemini-respaldo']);
+        Http::fakeSequence('generativelanguage.googleapis.com/*')
+            ->push(['error' => ['status' => 'UNAVAILABLE']], 503)
+            ->push(['error' => ['status' => 'UNAVAILABLE']], 503)
+            ->push($this->valida(), 200);
+
+        $r = app(ClasificadorIA::class)->analizar('Chispas', 'Salen chispas del tablero', false);
+
+        $this->assertSame('Infraestructura', $r['categoria']);
+        $this->assertDatabaseHas('ia_interacciones', ['exitosa' => true, 'modelo' => 'gemini-respaldo']);
+        Http::assertSentCount(3);
+        $urls = [];
+        Http::recorded(function ($req) use (&$urls) { $urls[] = $req->url(); return true; });
+        $this->assertStringContainsString('/models/gemini-test:', $urls[0]);
+        $this->assertStringContainsString('/models/gemini-test:', $urls[1]);
+        $this->assertStringContainsString('/models/gemini-respaldo:', $urls[2]);
+    }
+
+    public function test_una_caida_breve_se_resuelve_con_un_reintento(): void
+    {
+        $this->activarGemini();
+        Http::fakeSequence('generativelanguage.googleapis.com/*')
+            ->push(['error' => ['status' => 'UNAVAILABLE']], 503)
+            ->push($this->valida(), 200);
+
+        app(ClasificadorIA::class)->analizar('Chispas', 'Salen chispas del tablero', false);
+
+        $this->assertDatabaseHas('ia_interacciones', ['exitosa' => true, 'modelo' => 'gemini-test']);
+        Http::assertSentCount(2);
+    }
+
     public function test_sin_clave_o_con_proveedor_reglas_no_llama_a_gemini(): void
     {
         Http::fake();

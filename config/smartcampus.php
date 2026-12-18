@@ -43,7 +43,10 @@ return [
         'proveedor' => env('IA_PROVEEDOR', 'reglas'),
         'key'       => env('IA_API_KEY'),                              // solo en .env, nunca en el repositorio
         'modelo'    => env('IA_MODELO', 'gemini-flash-latest'),         // fija una versión concreta para la evaluación
-        'timeout'   => (int) env('IA_TIMEOUT', 25),                    // segundos
+        'timeout'   => (int) env('IA_TIMEOUT', 25),                    // segundos por intento
+        // Si Google está saturado (503/429) se reintenta y luego se prueban estos modelos, en orden.
+        'modelos_respaldo' => env('IA_MODELOS_RESPALDO', 'gemini-4-hydrogen,gemini-flash-lite-latest,gemini-flash-latest'),
+        'tiempo_total' => (int) env('IA_TIEMPO_TOTAL', 40),              // segundos como máximo sumando reintentos
         // Nivel de razonamiento de Gemini 3 (MINIMAL, LOW, MEDIUM, HIGH). LOW: rápido y suficiente para clasificar.
         'razonamiento' => strtoupper((string) env('IA_RAZONAMIENTO', 'LOW')),
         // Lado mayor (px) al que se reduce la foto antes de enviarla: sube rápido y no excede el límite de la API.
