@@ -3,10 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Area;
-use App\Models\Campus;
 use App\Models\Categoria;
-use App\Models\Pabellon;
-use App\Models\Ubicacion;
+use App\Support\UbicacionesUns;
 use Illuminate\Database\Seeder;
 
 /**
@@ -38,27 +36,7 @@ class CatalogoSeeder extends Seeder
             }
         }
 
-        // Ubicaciones reales: campus => pabellón => [piso, tipo, nombre]
-        $campus = [
-            'Campus 1' => [
-                'Pabellón de Sistemas' => [[3, 'aula', 'Aula 302'], [2, 'aula', 'Aula 201'], [1, 'laboratorio', 'Laboratorio D']],
-                'Pabellón de Civil'    => [[2, 'aula', 'Aula C-201'], [1, 'laboratorio', 'Laboratorio de Estructuras']],
-                'Pabellón de Enfermería' => [[1, 'laboratorio', 'Laboratorio de Simulación'], [2, 'aula', 'Aula E-202']],
-            ],
-            'Campus 2' => [
-                'Pabellón de Agronomía' => [[1, 'laboratorio', 'Laboratorio de Suelos'], [2, 'aula', 'Aula AG-201']],
-                'Pabellón de Derecho'   => [[1, 'otro', 'Sala de Audiencias'], [2, 'aula', 'Aula D-202']],
-            ],
-        ];
-        foreach ($campus as $nombreCampus => $pabellones) {
-            $c = Campus::firstOrCreate(['nombre' => $nombreCampus]);
-            foreach ($pabellones as $nombrePab => $ambientes) {
-                $pisos = max(array_column($ambientes, 0));
-                $p = Pabellon::firstOrCreate(['campus_id' => $c->id, 'nombre' => $nombrePab], ['pisos' => $pisos]);
-                foreach ($ambientes as [$piso, $tipo, $nombre]) {
-                    Ubicacion::firstOrCreate(['pabellon_id' => $p->id, 'piso' => $piso, 'nombre' => $nombre], ['tipo' => $tipo]);
-                }
-            }
-        }
+        // Ubicaciones reales de la UNS (Campus I y II).
+        UbicacionesUns::cargar();
     }
 }

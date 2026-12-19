@@ -7,12 +7,12 @@
     $gestiona = in_array($grupo, ['operador', 'administrador'], true);
     $k = $datos['kpis'];
     $tarjetas = [
-        ['Total de incidencias', $k['total'], $grupo === 'reportante' ? 'Reportadas por ti' : ($grupo === 'tecnico' ? 'Asignadas a ti' : 'En todo el campus'), 'var(--g)', 'layers', ''],
-        ['Sin asignar', $k['sinAsignar'], 'Pendientes de gestión', 'var(--a)', 'hourglass', ''],
-        ['En atención', $k['enAtencion'], 'Con técnico asignado', 'var(--c)', 'wrench', ''],
-        ['Críticas activas', $k['criticas'], 'Requieren acción inmediata', 'var(--r)', 'flame', ''],
-        ['Resueltas / Cerradas', $k['resueltas'], 'Ciclo completado', 'var(--g)', 'check-circle', ''],
-        ['Tasa de resolución', $k['tasa'], '% del total', 'var(--p)', 'gauge', '%'],
+        ['Total de incidencias', $k['total'], $grupo === 'reportante' ? 'Reportadas por ti' : ($grupo === 'tecnico' ? 'Asignadas a ti' : 'En todo el campus'), 'var(--g)', 'layers', '', 'total'],
+        ['Sin asignar', $k['sinAsignar'], 'Pendientes de gestión', 'var(--a)', 'hourglass', '', 'sinAsignar'],
+        ['En atención', $k['enAtencion'], 'Con técnico asignado', 'var(--c)', 'wrench', '', 'enAtencion'],
+        ['Críticas activas', $k['criticas'], 'Requieren acción inmediata', 'var(--r)', 'flame', '', 'criticas'],
+        ['Resueltas / Cerradas', $k['resueltas'], 'Ciclo completado', 'var(--g)', 'check-circle', '', 'resueltas'],
+        ['Tasa de resolución', $k['tasa'], '% del total', 'var(--p)', 'gauge', '%', 'tasa'],
     ];
     $maxCarga = max(1, (int) $tecnicos->max('activos'));
 @endphp
@@ -41,8 +41,8 @@
     <div class="card cuentas" style="margin-bottom:16px">
         <div class="cuentas-h"><span class="stat-ico" style="--k:var(--p)" aria-hidden="true"><i data-lucide="users"></i></span><div><div class="stat-l">Cuentas de usuario</div><div class="stat-s">Estado de las cuentas del sistema</div></div></div>
         <div class="cuentas-l">
-            @foreach ([['Activas', $resumen['activas'], 'var(--g)'], ['Por aprobar', $resumen['pendientes'], 'var(--a)'], ['Invitaciones', $resumen['invitadas'], 'var(--c)'], ['Desactivadas', $resumen['inactivas'], 'var(--dim)']] as [$n, $v, $c])
-                <div class="cuenta" style="--k:{{ $c }}"><span class="punto"></span><span class="n">{{ $n }}</span><b data-count="{{ $v }}">{{ $v }}</b></div>
+            @foreach ([['Activas', 'activas', 'var(--g)'], ['Por aprobar', 'pendientes', 'var(--a)'], ['Invitaciones', 'invitadas', 'var(--c)'], ['Desactivadas', 'inactivas', 'var(--dim)']] as [$n, $clave, $c])
+                <div class="cuenta" style="--k:{{ $c }}"><span class="punto"></span><span class="n">{{ $n }}</span><b data-count="{{ $resumen[$clave] }}" data-cuenta="{{ $clave }}">{{ $resumen[$clave] }}</b></div>
             @endforeach
         </div>
     </div>
@@ -52,15 +52,21 @@
 @endif
 
 <div class="stats" style="margin-bottom:16px">
-    @foreach ($tarjetas as [$etiqueta, $valor, $sub, $color, $icono, $sufijo])
-        @include('partials.stat', compact('etiqueta', 'valor', 'sub', 'color', 'icono', 'sufijo'))
+    @foreach ($tarjetas as [$etiqueta, $valor, $sub, $color, $icono, $sufijo, $clave])
+        @include('partials.stat', compact('etiqueta', 'valor', 'sub', 'color', 'icono', 'sufijo', 'clave'))
     @endforeach
 </div>
 
-<div class="grid g-3 graficos" style="margin-bottom:16px">
-    <div class="card"><div class="card-h"><h3><i data-lucide="pie-chart"></i>Por categoría</h3></div><div class="chart-box"><canvas id="gr-categoria" role="img" aria-label="Incidencias por categoría"></canvas></div></div>
+<div class="graficos graficos-panel" style="margin-bottom:16px" data-panel-vivo="{{ route('panel.datos') }}">
     <div class="card"><div class="card-h"><h3><i data-lucide="map-pin"></i>Pabellones con más incidencias</h3></div><div class="chart-box"><canvas id="gr-pabellon" role="img" aria-label="Incidencias por pabellón"></canvas></div></div>
     <div class="card"><div class="card-h"><h3><i data-lucide="activity"></i>Distribución por estado</h3></div><div class="chart-box"><canvas id="gr-estado" role="img" aria-label="Incidencias por estado"></canvas></div></div>
+    <div class="card gr-grande">
+        <div class="card-h"><h3><i data-lucide="pie-chart"></i>Por categoría</h3><span class="vivo" title="Se actualiza solo cada 30 segundos"><span class="vivo-punto"></span>En vivo</span></div>
+        <div class="gr-cat-wrap">
+            <div class="chart-box chart-box-xl"><canvas id="gr-categoria" role="img" aria-label="Incidencias por categoría"></canvas></div>
+            <ul class="leyenda" id="leyenda-categoria" aria-label="Leyenda de categorías"></ul>
+        </div>
+    </div>
 </div>
 
 <div class="grid g-21">

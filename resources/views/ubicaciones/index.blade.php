@@ -66,14 +66,6 @@
     <div class="card empty"><i data-lucide="map-pin-off"></i><div>Aún no hay ubicaciones. Empieza agregando un campus.</div></div>
 @endforelse
 
-<div class="card" style="margin-top:6px">
-    <div class="card-h"><h3><i data-lucide="sparkles"></i>Categorías y palabras clave de la IA</h3><span class="chip">Solo lectura</span></div>
-    <p class="muted" style="font-size:12.5px;margin-bottom:12px">Así clasifica el motor de IA: busca estas palabras en el título y la descripción del reporte.</p>
-    @foreach ($palabras as $categoria => $lista)
-        <div class="floor"><b style="min-width:110px">{{ $categoria }}</b>
-            <div class="chips">@foreach ($lista as $w)<span class="chip chip-p">{{ $w }}</span>@endforeach</div></div>
-    @endforeach
-</div>
 
 {{-- ================= CUADROS ================= --}}
 <div class="modal-back" id="modal-campus" hidden>

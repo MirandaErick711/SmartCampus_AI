@@ -24,27 +24,24 @@
         <div class="brand" style="padding:0"><div class="brand-logo"><i data-lucide="cpu"></i></div><div><b>SmartCampus</b><small>AI PLATFORM</small></div></div>
         <div class="land-nav-acc">
             @include('partials.tema-toggle')
-            <button type="button" class="btn btn-primary" data-abrir="login"><i data-lucide="log-in"></i>Acceder</button>
+            <button type="button" class="btn btn-primary btn-acceder" data-abrir="login">Acceder</button>
         </div>
     </header>
 
-    <section class="land-hero">
-        <div class="hero-chip anim" style="--d:0s"><span class="pulso"></span>Universidad Nacional del Santa · IA multimodal</div>
-        <h1 class="anim" style="--d:.12s">Gestión <span class="grad">inteligente</span><br class="br-pc"> de incidencias universitarias</h1>
-        <p class="anim" style="--d:.28s">Reporta, clasifica y resuelve incidencias del campus con un motor de IA multimodal que analiza texto, evidencia fotográfica y contexto para sugerir categoría, prioridad y nivel de confianza. Conectamos a docentes, administrativos y personal técnico en una sola plataforma para atender al instante desperfectos de infraestructura, tecnología, mobiliario y servicios, manteniendo cada aula y laboratorio siempre operativo.</p>
-        <div class="land-cta anim" style="--d:.42s">
+    <section class="land-hero" data-hero-cine>
+        <div class="hero-in">
+        <div class="hero-chip chip-cine"><span class="pulso"></span>Universidad Nacional del Santa · IA multimodal</div>
+        <h1 class="titulo-cine" aria-label="Gestión inteligente de incidencias universitarias"><span class="pal" style="--i:0">Gestión</span> <span class="pal pal-grad" style="--i:1"><span class="grad">inteligente</span></span><br class="br-pc"> <span class="pal" style="--i:2">de</span> <span class="pal" style="--i:3">incidencias</span> <span class="pal" style="--i:4">universitarias</span></h1>
+        <p class="parrafo-cine" data-cine-palabras>Reporta, clasifica y resuelve incidencias del campus con un motor de IA multimodal que analiza texto, evidencia fotográfica y contexto para sugerir categoría, prioridad y nivel de confianza. Conectamos a docentes, administrativos y personal técnico en una sola plataforma para atender al instante desperfectos de infraestructura, tecnología, mobiliario y servicios, manteniendo cada aula y laboratorio siempre operativo.</p>
+        <div class="land-cta cta-cine">
             <a class="btn btn-hero" href="#como-funciona"><i data-lucide="route"></i>¿Cómo funciona?</a>
         </div>
-
-        {{-- Tarjetas flotantes decorativas (solo en pantallas grandes) --}}
-        <div class="flota f1" aria-hidden="true"><span class="fi fi-r"><i data-lucide="flame"></i></span><div><b>INC-2026-0003</b><small>Humo en tomacorriente · Crítica</small></div></div>
-        <div class="flota f2" aria-hidden="true"><span class="fi fi-p"><i data-lucide="sparkles"></i></span><div><b>Clasificación IA · 92 %</b><small>Equipamiento › Proyectores</small></div></div>
-        <div class="flota f3" aria-hidden="true"><span class="fi fi-g"><i data-lucide="check-check"></i></span><div><b>Incidencia resuelta</b><small>Técnico asignado · Pabellón B</small></div></div>
+        </div>
     </section>
 
     <section class="land-sec revelar">
         <h2><span class="h2-ic"><i data-lucide="layout-grid"></i></span>¿Qué hace la plataforma?</h2>
-        <div class="land-grid">
+        <div class="land-grid" data-tilt>
             <div class="card land-feat revelar" style="--k:#6366f1;--d:0s"><div class="ic"><i data-lucide="scan-search"></i></div><h3>Diagnóstico Inteligente</h3><p>Combina el análisis de tu descripción y la foto adjunta para detectar el problema y priorizar las urgencias automáticamente.</p></div>
             <div class="card land-feat revelar" style="--k:#38bdf8;--d:.1s"><div class="ic"><i data-lucide="user-check"></i></div><h3>Coordinación Ágil</h3><p>Permite a los operadores validar la sugerencia de la IA en segundos y derivar el caso al técnico especialista indicado.</p></div>
             <div class="card land-feat revelar" style="--k:#22c55e;--d:.2s"><div class="ic"><i data-lucide="bar-chart-3"></i></div><h3>Control y Estadísticas</h3><p>Monitorea cada ticket en vivo a través de 6 estados claros e identifica los pabellones o áreas con mayor índice de fallas.</p></div>
@@ -53,7 +50,8 @@
 
     <section class="land-sec revelar" id="como-funciona">
         <h2><span class="h2-ic"><i data-lucide="route"></i></span>¿Cómo funciona?</h2>
-        <div class="steps">
+        <div class="tl-linea" data-linea-pasos aria-hidden="true"><span class="tl-relleno"></span>@for ($n = 1; $n <= 5; $n++)<span class="tl-nodo" style="--n:{{ $n - 1 }}">{{ $n }}</span>@endfor</div>
+        <div class="steps" data-pasos>
             @foreach ($pasos as $i => [$icono, $titulo, $texto, $clase])
                 <div class="card step {{ $clase }} revelar" style="--d:{{ $i * 0.08 }}s">
                     <div class="step-n">{{ $i + 1 }}</div>
@@ -63,7 +61,7 @@
                     @if ($i === 4)
                         <div class="state-flow">
                             @foreach ($estados as $k => $estado)
-                                <span class="badge e-{{ str_replace(' ', '-', $estado) }}">{{ $estado }}</span>
+                                <span class="badge e-{{ str_replace(' ', '-', $estado) }}" style="--k:{{ $k }}">{{ $estado }}</span>
                                 @if ($k < 5)<i data-lucide="chevron-right"></i>@endif
                             @endforeach
                         </div>
@@ -73,9 +71,8 @@
         </div>
     </section>
 
-    <footer class="land-foot">
+    <footer class="land-foot foot-cine">
         <span>© {{ date('Y') }} SmartCampus AI · Gestión inteligente de incidencias universitarias</span>
-        <span class="dim">Universidad Nacional del Santa · Nuevo Chimbote</span>
     </footer>
 </div>
 
@@ -126,7 +123,7 @@
                 @include('partials.campo', ['id' => 'rg-depto', 'nombre' => 'departamento', 'etiqueta' => 'Departamento o especialidad', 'bolsa' => 'registro', 'requerido' => false, 'ph' => 'Opcional'])
                 @include('partials.campo', ['id' => 'rg-pass', 'nombre' => 'password', 'etiqueta' => 'Contraseña', 'tipo' => 'password', 'bolsa' => 'registro', 'auto' => 'new-password', 'ph' => 'Mín. 8, con letras y números'])
                 @include('partials.campo', ['id' => 'rg-pass2', 'nombre' => 'password_confirmation', 'etiqueta' => 'Repetir contraseña', 'tipo' => 'password', 'bolsa' => 'registro', 'auto' => 'new-password'])
-                <button class="btn btn-primary btn-block" type="submit"><i data-lucide="user-plus"></i>Crear cuenta</button>
+                <button class="btn btn-primary btn-block" type="submit" data-cargando="Creando tu cuenta…"><i data-lucide="user-plus"></i>Crear cuenta</button>
                 <div class="auth-alt">¿Ya tienes cuenta? <a href="#" data-abrir="login">Iniciar sesión</a></div>
             </div>
         </form>

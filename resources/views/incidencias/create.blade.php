@@ -61,7 +61,7 @@
                     <div class="dz-mov"><b>Agrega una foto del problema</b></div>
                     <div class="dz-botones">
                         <button type="button" class="btn btn-primary dz-camara" id="btn-camara"><i data-lucide="camera"></i>Tomar foto</button>
-                        <button type="button" class="btn dz-galeria" id="btn-galeria"><i data-lucide="images"></i>Elegir de la galería</button>
+                        <button type="button" class="btn dz-galeria" id="btn-galeria"><i data-lucide="upload"></i>Subir archivo</button>
                     </div>
                     <div class="dim" style="font-size:11px">JPG, PNG o WEBP · se optimiza automáticamente</div>
                 </div>

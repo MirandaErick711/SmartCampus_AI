@@ -16,9 +16,9 @@
     <div class="card-h">
         <h3><i data-lucide="scroll-text"></i>Historial</h3>
         <form method="GET" action="{{ route('auditoria.index') }}" style="display:flex;gap:8px;align-items:center">
-            <div class="search-box" style="min-width:min(300px,100%)"><i data-lucide="search"></i>
-                <input name="q" maxlength="100" placeholder="Buscar por usuario, acción o detalle…" value="{{ $q }}" aria-label="Buscar en la auditoría"></div>
-            <button class="btn btn-sm" type="submit">Buscar</button>
+            <div class="search-box search-btn" style="min-width:min(300px,100%)">
+                <button type="submit" class="lupa" aria-label="Buscar" title="Buscar"><i data-lucide="search"></i></button>
+                <input name="q" maxlength="100" placeholder="Buscar por usuario, acción o detalle…" value="{{ $q }}" aria-label="Buscar en la auditoría" enterkeyhint="search"></div>
         </form>
     </div>
     <div class="tbl-wrap">

@@ -6,7 +6,6 @@ use App\Models\Auditoria;
 use App\Models\Campus;
 use App\Models\Pabellon;
 use App\Models\Ubicacion;
-use App\Services\MotorIA;
 use App\Support\Reglas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,11 +14,10 @@ use Illuminate\Validation\Rule;
 /** Catálogo de ubicaciones (campus, pabellones, aulas y laboratorios). Solo administrador. */
 class UbicacionController extends Controller
 {
-    public function index(MotorIA $motor)
+    public function index()
     {
         return view('ubicaciones.index', [
-            'campus'   => Campus::with('pabellones.ubicaciones')->orderBy('nombre')->get(),
-            'palabras' => $motor->palabrasPorCategoria(),
+            'campus' => Campus::with('pabellones.ubicaciones')->orderBy('nombre')->get(),
         ]);
     }
 

@@ -81,13 +81,27 @@
 
     // Evita enviar dos veces el mismo formulario
     setTimeout(function () {
-      $$('button[type=submit]', form).forEach(function (b) { b.disabled = true; });
+      $$('button[type=submit]', form).forEach(function (b) {
+        b.disabled = true;
+        var texto = b.getAttribute('data-cargando');
+        if (texto) {
+          b.setAttribute('data-original', b.innerHTML);
+          b.classList.add('cargando');
+          b.innerHTML = '<span class="giro" aria-hidden="true"></span>';
+          b.appendChild(document.createTextNode(texto));
+        }
+      });
     }, 0);
   });
 
   // Si el usuario vuelve con el botón "Atrás", los botones deben estar activos otra vez
   window.addEventListener('pageshow', function (e) {
-    if (e.persisted) { $$('button[type=submit]').forEach(function (b) { b.disabled = false; }); }
+    if (e.persisted) {
+      $$('button[type=submit]').forEach(function (b) {
+        b.disabled = false;
+        if (b.hasAttribute('data-original')) { b.innerHTML = b.getAttribute('data-original'); b.classList.remove('cargando'); }
+      });
+    }
   });
 
   /* ---------- Avisos (toasts) ---------- */
@@ -490,6 +504,102 @@
     });
   }
 
+  /* ---------- Landing cinematográfica ---------- */
+  function landingCine() {
+    var land = document.querySelector('.land');
+    if (!land) { return; }
+    var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var tactil = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+
+    // Párrafo: cada palabra entra como un subtítulo.
+    $$('[data-cine-palabras]').forEach(function (p) {
+      if (quieto) { return; }
+      var partes = p.textContent.split(/(\s+)/);
+      p.textContent = '';
+      var n = 0;
+      partes.forEach(function (t) {
+        if (!t) { return; }
+        if (/^\s+$/.test(t)) { p.appendChild(document.createTextNode(' ')); return; }
+        var w = document.createElement('span');
+        w.className = 'w';
+        w.textContent = t;
+        w.style.setProperty('--i', n++);
+        p.appendChild(w);
+      });
+      p.classList.add('cine-listo');
+    });
+
+    if (quieto) { return; }
+
+    // Fondo con parallax del mouse (solo PC).
+    if (!tactil) {
+      land.addEventListener('mousemove', function (e) {
+        land.style.setProperty('--mx', ((e.clientX / window.innerWidth) - 0.5).toFixed(3));
+        land.style.setProperty('--my', ((e.clientY / window.innerHeight) - 0.5).toFixed(3));
+      });
+    }
+
+    // Efecto cámara: el hero se aleja al bajar; la línea de pasos avanza con el scroll.
+    var hero = document.querySelector('[data-hero-cine] .hero-in');
+    var linea = document.querySelector('[data-linea-pasos]');
+    var pasos = $$('[data-pasos] .step');
+    var nodos = linea ? $$('.tl-nodo', linea) : [];
+    var pedido = false;
+    function alDesplazar() {
+      pedido = false;
+      var vh = window.innerHeight;
+      if (hero) {
+        var h = hero.parentNode.offsetHeight || vh;
+        var p = Math.min(Math.max(window.scrollY / (h * 0.9), 0), 1);
+        hero.style.transform = 'translateY(' + (p * 70).toFixed(1) + 'px) scale(' + (1 - p * 0.08).toFixed(3) + ')';
+        hero.style.opacity = (1 - p * 0.85).toFixed(3);
+      }
+      if (linea && pasos.length) {
+        var caja = pasos[0].parentNode.getBoundingClientRect();
+        // 0 cuando los pasos asoman por abajo; 1 cuando el último paso ya está a la vista.
+        var avance = (vh * 0.85 - caja.top) / Math.max(caja.height - vh * 0.05, 1);
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) { avance = 1; }
+        avance = Math.min(Math.max(avance, 0), 1);
+        linea.style.setProperty('--prog', avance.toFixed(3));
+        var encendidos = avance <= 0 ? 0 : Math.min(pasos.length, Math.floor(avance * (pasos.length - 1) + 1.0001));
+        pasos.forEach(function (st, i) { st.classList.toggle('on', i < encendidos); });
+        nodos.forEach(function (nd, i) { nd.classList.toggle('on', i < encendidos); });
+      }
+    }
+    window.addEventListener('scroll', function () { if (!pedido) { pedido = true; requestAnimationFrame(alDesplazar); } }, { passive: true });
+    window.addEventListener('resize', alDesplazar);
+    alDesplazar();
+
+    // Footer: aparece suave al llegar al final de la página.
+    var pie = document.querySelector('.foot-cine');
+    if (pie && 'IntersectionObserver' in window) {
+      pie.classList.add('oculto');
+      new IntersectionObserver(function (en, obs) {
+        if (en[0].isIntersecting) { pie.classList.remove('oculto'); obs.disconnect(); }
+      }, { threshold: 0.2 }).observe(pie);
+    }
+
+    // Tarjetas: giro 3D y brillo que sigue al cursor (solo PC).
+    if (!tactil) {
+      $$('[data-tilt] .land-feat').forEach(function (c) {
+        c.addEventListener('mousemove', function (e) {
+          var r = c.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+          c.classList.add('tilt-on');
+          c.style.setProperty('--ry', ((x - 0.5) * 10).toFixed(2) + 'deg');
+          c.style.setProperty('--rx', ((0.5 - y) * 8).toFixed(2) + 'deg');
+          c.style.setProperty('--ty', '-6px');
+          c.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
+          c.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+        });
+        c.addEventListener('mouseleave', function () {
+          c.classList.remove('tilt-on');
+          ['--rx', '--ry', '--ty'].forEach(function (v) { c.style.removeProperty(v); });
+        });
+      });
+    }
+  }
+
   /* ---------- Landing: aparecer al hacer scroll ---------- */
   function revelarAlScroll() {
     var els = $$('.revelar');
@@ -539,6 +649,7 @@
 
   /* ---------- Inicio ---------- */
   function iniciar() {
+    landingCine();
     revelarAlScroll();
     entradaEscalonada();
     tablasDeslizables();

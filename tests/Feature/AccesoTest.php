@@ -45,6 +45,26 @@ class AccesoTest extends TestCase
         $this->assertStringContainsString('/correo/verificar/', $this->enlaceEnviadoA($u));
     }
 
+    public function test_el_correo_de_confirmacion_sale_al_crear_la_cuenta_y_se_avisa_a_donde(): void
+    {
+        $this->post('/registro', $this->datosRegistro())
+            ->assertSessionHas('exito', fn ($m) => str_contains($m, 'Te enviamos un correo a maria@correo.test'));
+
+        Notification::assertSentTo(User::where('email', 'maria@correo.test')->first(), MensajeCorreo::class,
+            fn ($n) => $n->asunto === 'Confirma tu correo · SmartCampus AI');
+    }
+
+    public function test_si_el_correo_falla_la_cuenta_se_crea_y_se_indica_como_reintentar(): void
+    {
+        Notification::shouldReceive('send')->andThrow(new \RuntimeException('SMTP caído'));
+
+        $this->post('/registro', $this->datosRegistro())
+            ->assertRedirect(route('inicio'))
+            ->assertSessionHas('exito', fn ($m) => str_contains($m, 'no pudimos enviar el correo') && str_contains($m, '¿No te llegó el correo?'));
+
+        $this->assertTrue(User::where('email', 'maria@correo.test')->exists());
+    }
+
     public function test_un_tecnico_queda_pendiente_de_aprobacion(): void
     {
         $this->post('/registro', $this->datosRegistro(['rol' => 'tecnico']));

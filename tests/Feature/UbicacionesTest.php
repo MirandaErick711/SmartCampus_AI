@@ -8,6 +8,7 @@ use App\Models\Incidencia;
 use App\Models\Pabellon;
 use App\Models\Ubicacion;
 use App\Services\IncidenciaService;
+use App\Support\UbicacionesUns;
 use Database\Seeders\CatalogoSeeder;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,20 +27,25 @@ class UbicacionesTest extends TestCase
         Notification::fake();
     }
 
-    public function test_el_catalogo_inicial_trae_5_pabellones_y_11_ambientes_y_no_se_duplica(): void
+    public function test_el_catalogo_inicial_trae_las_ubicaciones_reales_de_la_uns_y_no_se_duplica(): void
     {
-        $this->assertSame(2, Campus::count());
-        $this->assertSame(5, Pabellon::count());
-        $this->assertSame(11, Ubicacion::count());
+        $this->assertSame(['Campus I', 'Campus II'], Campus::orderBy('nombre')->pluck('nombre')->all());
+        $this->assertSame(16, Pabellon::count());
+        $this->assertSame(UbicacionesUns::totalAmbientes(), Ubicacion::count());
+        $this->assertSame(161, Ubicacion::count());
+        $sistemas = Pabellon::where('nombre', 'Ingeniería de Sistemas e Informática')->firstOrFail();
+        $this->assertSame(3, $sistemas->pisos);
+        $this->assertTrue($sistemas->ubicaciones()->where('piso', 3)->where('nombre', 'Laboratorio de Desarrollo de Aplicaciones Informáticas III')->where('tipo', 'laboratorio')->exists());
+        $this->assertTrue(Ubicacion::where('nombre', 'Aula B20')->where('piso', 5)->exists());
 
         $this->seed(CatalogoSeeder::class);
 
-        $this->assertSame(11, Ubicacion::count());
+        $this->assertSame(161, Ubicacion::count());
     }
 
     public function test_solo_el_administrador_entra_a_ubicaciones(): void
     {
-        $this->actingAs($this->usuario('administrador'))->get(route('ubicaciones.index'))->assertOk()->assertSee('Pabellón de Sistemas');
+        $this->actingAs($this->usuario('administrador'))->get(route('ubicaciones.index'))->assertOk()->assertSee('Ingeniería de Sistemas e Informática');
 
         foreach (['docente', 'operador', 'tecnico'] as $rol) {
             $u = $this->usuario($rol);
@@ -68,13 +74,13 @@ class UbicacionesTest extends TestCase
     public function test_valida_duplicados_pisos_y_texto_peligroso(): void
     {
         $admin = $this->usuario('administrador');
-        $pab = Pabellon::where('nombre', 'Pabellón de Sistemas')->first(); // 3 pisos
+        $pab = Pabellon::where('nombre', 'Ingeniería de Sistemas e Informática')->first(); // 3 pisos
 
-        $this->actingAs($admin)->post(route('ubicaciones.campus'), ['nombre' => 'Campus 1'])->assertSessionHasErrors('nombre', null, 'campus');
+        $this->actingAs($admin)->post(route('ubicaciones.campus'), ['nombre' => 'Campus I'])->assertSessionHasErrors('nombre', null, 'campus');
         $this->actingAs($admin)->post(route('ubicaciones.campus'), ['nombre' => '<script>alert(1)</script>'])->assertSessionHasErrors('nombre', null, 'campus');
-        $this->actingAs($admin)->post(route('ubicaciones.pabellon'), ['campus_id' => $pab->campus_id, 'nombre' => 'Pabellón de Sistemas', 'pisos' => 2])->assertSessionHasErrors('nombre', null, 'pabellon');
+        $this->actingAs($admin)->post(route('ubicaciones.pabellon'), ['campus_id' => $pab->campus_id, 'nombre' => 'Ingeniería de Sistemas e Informática', 'pisos' => 2])->assertSessionHasErrors('nombre', null, 'pabellon');
         $this->actingAs($admin)->post(route('ubicaciones.ubicacion'), ['pabellon_id' => $pab->id, 'piso' => 9, 'tipo' => 'aula', 'nombre' => 'Aula 901'])->assertSessionHasErrors('piso', null, 'ubicacion');
-        $this->actingAs($admin)->post(route('ubicaciones.ubicacion'), ['pabellon_id' => $pab->id, 'piso' => 2, 'tipo' => 'aula', 'nombre' => 'Aula 201'])->assertSessionHasErrors('nombre', null, 'ubicacion');
+        $this->actingAs($admin)->post(route('ubicaciones.ubicacion'), ['pabellon_id' => $pab->id, 'piso' => 2, 'tipo' => 'laboratorio', 'nombre' => 'Laboratorio de Electrónica'])->assertSessionHasErrors('nombre', null, 'ubicacion');
         $this->actingAs($admin)->post(route('ubicaciones.ubicacion'), ['pabellon_id' => $pab->id, 'piso' => 1, 'tipo' => 'hackeo', 'nombre' => 'Aula 105'])->assertSessionHasErrors('tipo', null, 'ubicacion');
     }
 
@@ -104,5 +110,28 @@ class UbicacionesTest extends TestCase
         $this->actingAs($admin)->delete(route('ubicaciones.pabellon.destroy', $pab))->assertSessionHas('error');
         $this->actingAs($admin)->delete(route('ubicaciones.campus.destroy', $pab->campus))->assertSessionHas('error');
         $this->assertTrue(Pabellon::whereKey($pab->id)->exists());
+    }
+
+    public function test_los_ambientes_de_ejemplo_pasan_al_ambiente_real_sin_perder_incidencias(): void
+    {
+        // Servidor con los datos de ejemplo antiguos y una incidencia en "Laboratorio D".
+        Ubicacion::query()->delete();
+        Pabellon::query()->delete();
+        Campus::query()->delete();
+        $c = Campus::create(['nombre' => 'Campus 1']);
+        $p = Pabellon::create(['campus_id' => $c->id, 'nombre' => 'Pabellón de Sistemas', 'pisos' => 3]);
+        $viejo = Ubicacion::create(['pabellon_id' => $p->id, 'piso' => 1, 'tipo' => 'laboratorio', 'nombre' => 'Laboratorio D']);
+        $inc = app(IncidenciaService::class)->crear($this->usuario('docente'), [
+            'titulo' => 'PC sin imagen', 'descripcion' => 'La computadora 12 no muestra imagen en el monitor.',
+            'ubicacion_id' => $viejo->id, 'area_id' => Area::first()->id,
+        ]);
+
+        UbicacionesUns::cargar();
+
+        $this->assertSame($p->id, Pabellon::where('nombre', 'Ingeniería de Sistemas e Informática')->value('id'));
+        $this->assertSame('Campus I', Campus::find($c->id)->nombre);
+        $this->assertFalse(Ubicacion::whereKey($viejo->id)->exists());
+        $this->assertSame('Laboratorio de Hardware', $inc->fresh()->ubicacion->nombre);
+        $this->assertSame(161, Ubicacion::count());
     }
 }

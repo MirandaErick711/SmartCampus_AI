@@ -63,6 +63,7 @@ Route::middleware(['auth', 'activa'])->group(function () {
     // Todo lo demás exige haber cambiado la contraseña temporal
     Route::middleware('cambio.clave')->group(function () {
         Route::get('/panel', PanelController::class)->name('panel');
+        Route::get('/panel/datos', [PanelController::class, 'datos'])->middleware('throttle:30,1')->name('panel.datos');
 
         // --- Incidencias ---
         Route::prefix('incidencias')->name('incidencias.')->group(function () {

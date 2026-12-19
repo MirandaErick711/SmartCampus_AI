@@ -41,30 +41,29 @@ class RegistroController extends Controller
             $usuario
         );
 
-        // Enviar el correo después de entregar la respuesta al navegador.
-        app()->terminating(function () use ($usuario, $rol) {
-            Correo::enviar(
-                $usuario,
-                new MensajeCorreo(
-                    asunto: 'Confirma tu correo · SmartCampus AI',
-                    titulo: 'Confirma tu correo',
-                    saludo: 'Hola, ' . $usuario->nombres . ':',
-                    parrafos: [
-                        'Gracias por registrarte en SmartCampus AI como ' . $rol->nombre . '.',
-                        'Confirma que este correo es tuyo pulsando el botón. El enlace vence en '
-                            . (int) round(config('smartcampus.verificacion_min') / 60)
-                            . ' horas.',
-                    ],
-                    botonTexto: 'Confirmar mi correo',
-                    botonUrl: $usuario->urlConfirmacionCorreo(),
-                    pie: 'Si no creaste esta cuenta, ignora este mensaje.',
-                )
-            );
-        });
+        // El correo de confirmación sale en este mismo momento (igual que "reenviar confirmación").
+        $enviado = Correo::enviar(
+            $usuario,
+            new MensajeCorreo(
+                asunto: 'Confirma tu correo · SmartCampus AI',
+                titulo: 'Confirma tu correo',
+                saludo: 'Hola, ' . $usuario->nombres . ':',
+                parrafos: [
+                    'Gracias por registrarte en SmartCampus AI como ' . $rol->nombre . '.',
+                    'Confirma que este correo es tuyo pulsando el botón. El enlace vence en '
+                        . (int) round(config('smartcampus.verificacion_min') / 60)
+                        . ' horas.',
+                ],
+                botonTexto: 'Confirmar mi correo',
+                botonUrl: $usuario->urlConfirmacionCorreo(),
+                pie: 'Si no creaste esta cuenta, ignora este mensaje.',
+            )
+        );
 
-        $mensaje = 'Tu cuenta fue creada correctamente. '
-            . 'Revisa tu correo para confirmar tu dirección. '
-            . 'Si no recibes el mensaje, utiliza la opción de reenviar confirmación.';
+        $mensaje = $enviado
+            ? "Tu cuenta fue creada. Te enviamos un correo a {$usuario->email} para confirmarla: revisa tu bandeja de entrada o la carpeta de spam."
+            : 'Tu cuenta fue creada, pero no pudimos enviar el correo de confirmación en este momento. '
+                . 'Pulsa «¿No te llegó el correo?» para intentarlo de nuevo.';
 
         if ($rol->requiere_aprobacion) {
             $mensaje .= ' Después de confirmar tu correo, '
