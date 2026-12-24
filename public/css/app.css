@@ -1289,3 +1289,36 @@ html[data-theme="light"] .vivo{color:#047857;border-color:rgba(4,120,87,.4)}
 @keyframes girar{to{transform:rotate(360deg)}}
 .foot-cine{transition:opacity .9s ease,transform .9s ease}
 .foot-cine.oculto{opacity:0;transform:translateY(14px)}
+
+/* =====================================================================
+   LANDING · foto del Campus I de fondo, teñida con los azules de la página
+   ===================================================================== */
+.hero-foto{position:absolute;left:0;right:0;top:0;height:min(100vh,980px);z-index:0;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+.hero-foto span{position:absolute;inset:0;background:url('/img/campus-uns-oscuro.webp') center 38%/cover no-repeat;
+  will-change:transform;transform:translate3d(0,var(--fy,0px),0) scale(var(--fs,1))}
+.hero-foto::after{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(2,6,23,.38),rgba(2,6,23,.72) 78%),linear-gradient(180deg,rgba(2,6,23,.5),rgba(2,6,23,.18) 40%,rgba(2,6,23,.85))}
+html[data-theme="light"] .hero-foto span{background-image:url('/img/campus-uns-claro.webp')}
+html[data-theme="light"] .hero-foto::after{background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(239,246,255,.55),rgba(224,242,254,.85) 75%),linear-gradient(180deg,rgba(239,246,255,.45),rgba(239,246,255,.2) 40%,rgba(239,246,255,.92))}
+@media (max-width:900px){
+  .hero-foto{height:100svh}
+  .hero-foto span{background-image:url('/img/campus-uns-oscuro-movil.webp');background-position:62% 40%}
+  .hero-foto::after{background:linear-gradient(180deg,rgba(2,6,23,.45),rgba(2,6,23,.3) 45%,rgba(2,6,23,.85))}
+  html[data-theme="light"] .hero-foto::after{background:linear-gradient(180deg,rgba(239,246,255,.5),rgba(239,246,255,.35) 45%,rgba(239,246,255,.92))}
+  html[data-theme="light"] .hero-foto span{background-image:url('/img/campus-uns-claro-movil.webp')}
+}
+/* entrada tipo cámara: aparece desde negro con un acercamiento lento, luego respira */
+.js .hero-foto{opacity:0;animation:foto-entra 2.2s ease-out .1s forwards}
+.js .hero-foto span{animation:foto-zoom 3.2s cubic-bezier(.2,.7,.2,1) both,foto-respira 22s ease-in-out 3.2s infinite alternate}
+@keyframes foto-entra{to{opacity:1}}
+@keyframes foto-zoom{from{scale:1.14}to{scale:1}}
+@keyframes foto-respira{from{scale:1}to{scale:1.06}}
+/* las luces azules quedan encima de la foto, más suaves */
+.land .aurora span{mix-blend-mode:screen}
+html[data-theme="light"] .land .aurora span{mix-blend-mode:multiply;opacity:.18}
+.land-hero{z-index:1}
+.land-hero h1,.land-hero p{text-shadow:0 2px 24px rgba(2,6,23,.55)}
+html[data-theme="light"] .land-hero h1,html[data-theme="light"] .land-hero p{text-shadow:0 1px 18px rgba(255,255,255,.7)}
+html[data-theme="light"] .land-hero p{color:#1e293b}
+@media (prefers-reduced-motion:reduce){.js .hero-foto,.js .hero-foto span{animation:none!important;opacity:1}}

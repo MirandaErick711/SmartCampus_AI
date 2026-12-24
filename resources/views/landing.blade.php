@@ -18,6 +18,7 @@
 <div id="estado-inicial" data-modal="{{ $abrir }}" hidden></div>
 
 <div class="land">
+    <div class="hero-foto" aria-hidden="true"><span></span></div>
     <div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span><span class="a4"></span></div>
 
     <header class="land-nav">
@@ -30,7 +31,6 @@
 
     <section class="land-hero" data-hero-cine>
         <div class="hero-in">
-        <div class="hero-chip chip-cine"><span class="pulso"></span>Universidad Nacional del Santa · IA multimodal</div>
         <h1 class="titulo-cine" aria-label="Gestión inteligente de incidencias universitarias"><span class="pal" style="--i:0">Gestión</span> <span class="pal pal-grad" style="--i:1"><span class="grad">inteligente</span></span><br class="br-pc"> <span class="pal" style="--i:2">de</span> <span class="pal" style="--i:3">incidencias</span> <span class="pal" style="--i:4">universitarias</span></h1>
         <p class="parrafo-cine" data-cine-palabras>Reporta, clasifica y resuelve incidencias del campus con un motor de IA multimodal que analiza texto, evidencia fotográfica y contexto para sugerir categoría, prioridad y nivel de confianza. Conectamos a docentes, administrativos y personal técnico en una sola plataforma para atender al instante desperfectos de infraestructura, tecnología, mobiliario y servicios, manteniendo cada aula y laboratorio siempre operativo.</p>
         <div class="land-cta cta-cine">
