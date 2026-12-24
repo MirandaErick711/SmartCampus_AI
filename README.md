@@ -14,44 +14,51 @@ Plataforma web para **reportar, clasificar y atender incidencias** de una univer
 
 ## Requisitos
 
-- [XAMPP](https://www.apachefriends.org/) (PHP **8.2 o superior** y MySQL) con la extensión `pdo_sqlite` activa (viene por defecto; las pruebas la usan).
+- **PHP 8.2 o superior** y **MySQL** (por ejemplo con [XAMPP](https://www.apachefriends.org/) o [Laragon](https://laragon.org/)), con la extensión `pdo_sqlite` activa (la usan las pruebas automáticas).
 - [Composer](https://getcomposer.org/) 2.
 - [Git](https://git-scm.com/).
+- **Python 3** *(opcional, solo para calcular métricas de evaluación)* con `pandas` y `scikit-learn`:
+  ```powershell
+  pip install pandas scikit-learn
+  ```
 - No hace falta Node ni npm.
 
-## Instalación (primera vez)
+## Instalación reproducible (desde cero)
 
 1. **Clonar** el repositorio y entrar a la carpeta:
-   ```
+   ```powershell
    git clone URL-DEL-REPOSITORIO
-   cd NOMBRE-DE-LA-CARPETA
+   cd SmartCampus_AI
    ```
 2. **Instalar dependencias:**
-   ```
+   ```powershell
    composer install
    ```
-3. **Crear tu `.env`** a partir de la plantilla y generar la clave:
-   ```
-   copy .env.example .env
+3. **Crear tu `.env`** a partir de la plantilla y generar la clave de la aplicación:
+   ```powershell
+   Copy-Item .env.example .env
    php artisan key:generate
    ```
-   (En Linux o Mac: `cp .env.example .env`.)
-4. **Crear la base de datos.** En phpMyAdmin (<http://localhost/phpmyadmin>) crea una base vacía llamada `smartcampus` con cotejamiento `utf8mb4_unicode_ci`. Asegúrate de que MySQL esté encendido en XAMPP.
-5. **Editar tu `.env`** y llenar, como mínimo:
-   - `SC_ADMIN_EMAIL`: tu correo real (será tu administrador).
-   - `SC_ADMIN_NOMBRE`: tu nombre.
-   - `DB_USERNAME` y `DB_PASSWORD` si tu MySQL no usa `root` sin clave.
-6. **Crear tablas, catálogos y administrador:**
+   *(En Linux/Mac: `cp .env.example .env`.)*
+4. **Crear la base de datos.** En phpMyAdmin (<http://localhost/phpmyadmin>) o HeidiSQL (Laragon) crea una base vacía llamada `smartcampus` con cotejamiento `utf8mb4_unicode_ci`. Asegúrate de que MySQL esté iniciado.
+5. **Configurar tu `.env`** con, como mínimo:
+   - `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` (según tu MySQL local).
+   - `SC_ADMIN_EMAIL`: tu correo real (será el administrador inicial y recibirá enlaces de recuperación).
+   - `SC_ADMIN_NOMBRE`: nombre visible del administrador.
+   - *(Opcional)* `SC_ADMIN_CLAVE`: clave temporal propia antes de sembrar la BD.
+   - *(Opcional)* `IA_PROVEEDOR=gemini`, `IA_API_KEY` e `IA_MODELO` si usarás clasificación real con Gemini.
+6. **Crear tablas, catálogos y administrador inicial:**
+   ```powershell
+   php artisan migrate:fresh --seed
    ```
-   php artisan migrate --seed
-   ```
+   *(Usa `migrate:fresh --seed` solo en una instalación nueva o cuando quieras reiniciar la BD; borra datos existentes.)*
 7. **Iniciar el sistema:**
-   ```
+   ```powershell
    php artisan serve
    ```
    y abrir <http://127.0.0.1:8000>.
 
-> Cada persona tiene **su propio `.env`**. Ese archivo **nunca se sube a Git** (ya está excluido) ni se comparte por chat: tiene claves personales.
+> Cada persona tiene **su propio `.env`**. Ese archivo **nunca se sube a Git** (ya está excluido en `.gitignore`) ni se comparte por chat: contiene claves personales.
 
 ## Primer ingreso
 
@@ -118,14 +125,36 @@ El operador siempre puede validar o reclasificar. El motor de reglas no lee imá
 - Cada llamada se guarda en la tabla `ia_interacciones`: método, modelo, entrada depurada, salida, tokens, tiempo en ms y error. No se guarda la clave ni datos del usuario.
 - La confianza que muestra Gemini es la que declara el modelo; no está calibrada.
 
-**Evaluación (resultados preliminares)**
+**Evaluación experimental reproducible (`evaluacion/`)**
 
-```
-php artisan ia:evaluar                      # reglas vs gemini_texto
-php artisan ia:evaluar --metodos=reglas,gemini_texto,gemini_multimodal,gemini_imagen --pausa=6
-```
+> **Aviso de datos sintéticos:** `evaluacion/dataset_prueba.csv` contiene **35 casos sintéticos** (`tipo_dato = sintetico`, 5 por cada una de las 7 categorías reales y balanceados entre las 4 prioridades). No son incidencias reales ni contienen datos personales; sus métricas no deben generalizarse directamente a producción.
 
-Los métodos con foto solo se evalúan en los casos que tengan imagen. Usa `database/evaluacion/casos_sinteticos.csv` (50 casos sintéticos; ver su README) y calcula exactitud, precisión, exhaustividad y F1 macro para categoría y prioridad, más segundos por caso. El detalle queda en `storage/app/evaluacion/`.
+> **Tope de confianza en solo imagen:** cuando el análisis se realiza en modalidad `imagen` (sin título ni descripción), `ClasificadorGemini` aplica el tope post-procesado `max_confianza_imagen = 70` (configurable con `IA_MAX_CONFIANZA_IMAGEN`). Ese valor ya recortado es el que se almacena en `ia_interacciones.confianza`; la confianza cruda declarada por el modelo queda registrada en la columna JSON `salida`.
+
+1. **Probar conectividad y formato con 3 casos (solo texto):**
+   ```powershell
+   php artisan smartcampus:evaluar-ia --modalidad=texto --limite=3 --pausa=2
+   ```
+2. **Ejecutar el lote completo** por modalidad (todas las llamadas reales se guardan en `ia_interacciones` con `origen = 'evaluacion'`):
+   ```powershell
+   php artisan smartcampus:evaluar-ia --modalidad=reglas
+   php artisan smartcampus:evaluar-ia --modalidad=texto --pausa=2
+   # Solo para filas que tengan ruta_imagen válida:
+   php artisan smartcampus:evaluar-ia --modalidad=multimodal --pausa=4
+   php artisan smartcampus:evaluar-ia --modalidad=imagen --pausa=4
+   ```
+   Si ocurre un error de red/API (por ejemplo HTTP 503 o límite de cuota 429), el comando registra el fallo con `exitosa = 0`, realiza una espera adicional y continúa con el resto del lote sin detenerse.
+3. **Exportar resultados de `ia_interacciones` a CSV:**
+   ```powershell
+   php artisan smartcampus:exportar-eval
+   ```
+   Esto genera `evaluacion/resultados_ia.csv`.
+4. **Calcular métricas (`n`, fallidos, tiempos, matriz de confusión, Precision/Recall/F1 macro y weighted, y comparativa entre modalidades):**
+   ```powershell
+   python evaluacion/calcular_metricas.py
+   ```
+
+*(También se mantiene el comando previo `php artisan ia:evaluar` que utiliza `database/evaluacion/casos_sinteticos.csv` y escribe resúmenes en `storage/app/evaluacion/`.)*
 
 ## Pruebas automáticas
 
@@ -158,11 +187,13 @@ Si estuvieran comentadas, las pruebas se ejecutarían contra tu MySQL y **borrar
 ## Estructura
 
 ```
+app/Console/Commands   comandos Artisan (smartcampus:evaluar-ia, smartcampus:exportar-eval, ia:evaluar)
 app/Http/Controllers   controladores (acceso, incidencias, panel, reportes…)
 app/Services           reglas de negocio (IncidenciaService, MotorIA, Estadisticas…)
 app/Models, Enums      modelos y estados/prioridades
 app/Policies           quién puede ver cada incidencia
 database/migrations    tablas      database/seeders   roles, administrador y catálogos
+evaluacion             dataset_prueba.csv (sintético) y calcular_metricas.py
 resources/views        pantallas (Blade)
 public/css, public/js  diseño y comportamiento
 tests                  pruebas automáticas
