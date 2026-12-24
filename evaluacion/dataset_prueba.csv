@@ -1,0 +1,36 @@
+caso,descripcion,ruta_imagen,categoria_real,subcategoria_real,prioridad_real,tipo_dato
+caso_01,"Parpadeo intermitente de fluorescentes en el pasadizo del tercer piso, aunque todavía se puede transitar.",evaluacion/imagenes/caso_01.png,Infraestructura,Iluminación,Media,sintetico
+caso_02,"Todo el Aula 201 quedó completamente a oscuras durante la clase de la noche y no hay iluminación de emergencia.",evaluacion/imagenes/caso_02.png,Infraestructura,Iluminación,Alta,sintetico
+caso_03,"Salen chispas y olor a quemado del tablero eléctrico principal ubicado junto al laboratorio.",evaluacion/imagenes/caso_03.png,Infraestructura,Instalaciones eléctricas,Crítica,sintetico
+caso_04,"Un tomacorriente de la primera fila está flojo y se sale de la pared al conectar el cargador de laptop.",evaluacion/imagenes/caso_04.png,Infraestructura,Instalaciones eléctricas,Media,sintetico
+caso_05,"La pintura de la esquina de la pared lateral del aula está descascarada por humedad antigua sin afectar el dictado.",evaluacion/imagenes/caso_05.png,Infraestructura,Estructura y acabados,Baja,sintetico
+caso_06,"No hay acceso a internet ni red cableada en el Laboratorio D desde primera hora, impidiendo las prácticas evaluadas.",evaluacion/imagenes/caso_06.png,Tecnología,Conectividad,Alta,sintetico
+caso_07,"La señal inalámbrica del Pabellón de Civil está muy lenta y se desconecta cada pocos minutos.",evaluacion/imagenes/caso_07.png,Tecnología,Conectividad,Media,sintetico
+caso_08,"Sale humo gris de la fuente de poder de una computadora del laboratorio y hay olor fuerte a plástico quemado.",evaluacion/imagenes/caso_08.png,Tecnología,Equipos de cómputo,Crítica,sintetico
+caso_09,"El servidor de prácticas y la estación principal del docente no encienden tras el corte de energía de ayer.",evaluacion/imagenes/caso_09.png,Tecnología,Equipos de cómputo,Alta,sintetico
+caso_10,"Dos teclas de la barra espaciadora y flecha en un teclado de repuesto están ligeramente desgastadas y duras al pulsar.",evaluacion/imagenes/caso_10.png,Tecnología,Equipos de cómputo,Baja,sintetico
+caso_11,"El proyector del Aula 302 no enciende al presionar el botón y no hay equipo alternativo para la exposición programada.",evaluacion/imagenes/caso_11.png,Equipamiento,Proyectores,Alta,sintetico
+caso_12,"La pantalla retráctil del aula quedó trabada a mitad de recorrido y se ve parcialmente arrugada.",evaluacion/imagenes/caso_12.png,Equipamiento,Proyectores,Media,sintetico
+caso_13,"El control remoto del proyector no responde bien por pilas gastadas, aunque el equipo se puede operar desde los botones del techo.",evaluacion/imagenes/caso_13.png,Equipamiento,Proyectores,Baja,sintetico
+caso_14,"Al conectar el osciloscopio del laboratorio de electrónica salió una chispa seguida de humo en la parte trasera.",evaluacion/imagenes/caso_14.png,Equipamiento,Equipos de laboratorio,Crítica,sintetico
+caso_15,"La balanza analítica de precisión muestra lecturas inestables y necesita recalibración antes de la siguiente semana.",evaluacion/imagenes/caso_15.png,Equipamiento,Equipos de laboratorio,Media,sintetico
+caso_16,"Una tubería de agua reventó en los servicios higiénicos del primer piso y está inundando el pasillo hacia las aulas.",evaluacion/imagenes/caso_16.png,Servicios,Agua,Crítica,sintetico
+caso_17,"Desde la mañana no sale agua de ningún caño ni tanque de los servicios higiénicos del Pabellón de Derecho.",evaluacion/imagenes/caso_17.png,Servicios,Agua,Alta,sintetico
+caso_18,"El grifo del lavatorio junto al patio principal gotea lentamente incluso cuando se cierra por completo.",evaluacion/imagenes/caso_18.png,Servicios,Agua,Baja,sintetico
+caso_19,"El aire acondicionado de la sala de servidores dejó de funcionar y la temperatura interna está subiendo rápidamente.",evaluacion/imagenes/caso_19.png,Servicios,Mantenimiento general,Alta,sintetico
+caso_20,"Uno de los ventiladores de techo del aula hace un zumbido constante al girar en velocidad alta.",evaluacion/imagenes/caso_20.png,Servicios,Mantenimiento general,Media,sintetico
+caso_21,"La puerta de salida de emergencia del auditorio está bloqueada con candado y no permite evacuar en caso de sismo.",evaluacion/imagenes/caso_21.png,Seguridad,Puertas y accesos,Crítica,sintetico
+caso_22,"La cerradura principal del Laboratorio de Simulación está trabada y no permite ingresar ni asegurar los equipos.",evaluacion/imagenes/caso_22.png,Seguridad,Puertas y accesos,Alta,sintetico
+caso_23,"El candado del portón lateral del almacén tiene óxido superficial, aunque todavía abre y cierra normalmente.",evaluacion/imagenes/caso_23.png,Seguridad,Puertas y accesos,Baja,sintetico
+caso_24,"Dos cámaras de vigilancia del ingreso vehicular están fuera de línea desde anoche sin registrar movimiento.",evaluacion/imagenes/caso_24.png,Seguridad,Vigilancia,Alta,sintetico
+caso_25,"La cámara del pasadizo del segundo piso quedó desenfocada y apuntando hacia el techo después de un mantenimiento.",evaluacion/imagenes/caso_25.png,Seguridad,Vigilancia,Media,sintetico
+caso_26,"Se acumularon bolsas de basura junto al acceso del comedor universitario porque no se recogieron al cierre del turno.",evaluacion/imagenes/caso_26.png,Limpieza,Residuos,Media,sintetico
+caso_27,"Los tachos de reciclaje del patio central están casi llenos y requieren vaciado al finalizar la jornada.",evaluacion/imagenes/caso_27.png,Limpieza,Residuos,Baja,sintetico
+caso_28,"Se derramó un frasco de ácido en el piso del Laboratorio de Suelos y hay vapores irritantes sin contención.",evaluacion/imagenes/caso_28.png,Limpieza,Limpieza de ambientes,Crítica,sintetico
+caso_29,"Los servicios higiénicos del Pabellón de Enfermería presentan aniego de aguas servidas y mal olor que impide su uso.",evaluacion/imagenes/caso_29.png,Limpieza,Limpieza de ambientes,Alta,sintetico
+caso_30,"Quedaron papeles sueltos y polvo sobre el piso del Aula AG-201 después de la actividad cultural de ayer.",evaluacion/imagenes/caso_30.png,Limpieza,Limpieza de ambientes,Baja,sintetico
+caso_31,"Faltan diez carpetas en el Aula C-201 y varios estudiantes no tienen dónde sentarse durante el examen.",evaluacion/imagenes/caso_31.png,Mobiliario,Sillas y mesas,Alta,sintetico
+caso_32,"Dos sillas del laboratorio tienen la pata floja y se tambalean al sentarse, aunque existen asientos libres.",evaluacion/imagenes/caso_32.png,Mobiliario,Sillas y mesas,Media,sintetico
+caso_33,"La superficie de una mesa lateral tiene rayones antiguos de plumón que no impiden escribir encima.",evaluacion/imagenes/caso_33.png,Mobiliario,Sillas y mesas,Baja,sintetico
+caso_34,"Un estante metálico pesado del almacén se desprendió de la pared y está inclinado con riesgo inmediato de colapso sobre el pasillo.",evaluacion/imagenes/caso_34.png,Mobiliario,Pizarras y estantes,Crítica,sintetico
+caso_35,"La pizarra acrílica del fondo conserva marcas tenues de marcador indeleble que dificultan un poco la lectura.",evaluacion/imagenes/caso_35.png,Mobiliario,Pizarras y estantes,Baja,sintetico

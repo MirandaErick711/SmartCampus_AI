@@ -7,8 +7,17 @@
 /storage/pail
 /vendor
 .env
+.env.*
+!.env.example
 .env.backup
 .env.production
+*.key
+*.pem
+/evaluacion/__pycache__/
+/evaluacion/*.pyc
+/evaluacion/*.tmp
+/evaluacion/imagenes/
+/evaluacion/imagenes_tmp/
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
