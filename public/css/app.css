@@ -1322,3 +1322,15 @@ html[data-theme="light"] .land .aurora span{mix-blend-mode:multiply;opacity:.18}
 html[data-theme="light"] .land-hero h1,html[data-theme="light"] .land-hero p{text-shadow:0 1px 18px rgba(255,255,255,.7)}
 html[data-theme="light"] .land-hero p{color:#1e293b}
 @media (prefers-reduced-motion:reduce){.js .hero-foto,.js .hero-foto span{animation:none!important;opacity:1}}
+
+/* Ajuste: foto más oscura y texto más legible; en celular la foto se ve completa y menos ampliada */
+.hero-foto::after{background:radial-gradient(ellipse 75% 65% at 50% 45%,rgba(2,6,23,.58),rgba(2,6,23,.84) 78%),linear-gradient(180deg,rgba(2,6,23,.6),rgba(2,6,23,.4) 40%,rgba(2,6,23,.92))}
+html[data-theme="light"] .hero-foto::after{background:radial-gradient(ellipse 75% 65% at 50% 45%,rgba(239,246,255,.72),rgba(224,242,254,.9) 78%),linear-gradient(180deg,rgba(239,246,255,.6),rgba(239,246,255,.45) 40%,rgba(239,246,255,.95))}
+.land-hero p{color:#e2e8f0;text-shadow:0 1px 3px rgba(2,6,23,.9),0 0 22px rgba(2,6,23,.75)}
+html[data-theme="light"] .land-hero p{color:#0f172a;text-shadow:0 1px 2px rgba(255,255,255,.9),0 0 18px rgba(255,255,255,.8)}
+@media (max-width:900px){
+  .hero-foto span{background-size:auto 52%;background-position:50% 12%;background-color:#020617}
+  html[data-theme="light"] .hero-foto span{background-color:#e0f2fe}
+  .hero-foto::after{background:linear-gradient(180deg,rgba(2,6,23,.62),rgba(2,6,23,.55) 35%,rgba(2,6,23,.88) 60%,rgba(2,6,23,.95))}
+  html[data-theme="light"] .hero-foto::after{background:linear-gradient(180deg,rgba(239,246,255,.7),rgba(239,246,255,.65) 35%,rgba(239,246,255,.9) 60%,rgba(239,246,255,.97))}
+}
