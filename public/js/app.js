@@ -541,6 +541,7 @@
 
     // Efecto cámara: el hero se aleja al bajar; la línea de pasos avanza con el scroll.
     var hero = document.querySelector('[data-hero-cine] .hero-in');
+    var foto = document.querySelector('.hero-foto span');
     var linea = document.querySelector('[data-linea-pasos]');
     var pasos = $$('[data-pasos] .step');
     var nodos = linea ? $$('.tl-nodo', linea) : [];
@@ -553,6 +554,10 @@
         var p = Math.min(Math.max(window.scrollY / (h * 0.9), 0), 1);
         hero.style.transform = 'translateY(' + (p * 70).toFixed(1) + 'px) scale(' + (1 - p * 0.08).toFixed(3) + ')';
         hero.style.opacity = (1 - p * 0.85).toFixed(3);
+        if (foto) {
+          foto.style.setProperty('--fy', (window.scrollY * 0.35).toFixed(1) + 'px');
+          foto.style.setProperty('--fs', (1 + p * 0.06).toFixed(3));
+        }
       }
       if (linea && pasos.length) {
         var caja = pasos[0].parentNode.getBoundingClientRect();

@@ -19,7 +19,7 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
-<script src="{{ asset('js/panel.js') }}" defer></script>
+<script src="{{ asset('js/panel.js') }}?v={{ @filemtime(public_path('js/panel.js')) }}" defer></script>
 @endpush
 
 @section('vista')
